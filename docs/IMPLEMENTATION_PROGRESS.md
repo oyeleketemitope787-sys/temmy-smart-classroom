@@ -893,3 +893,6 @@ These bodies support retaining the existing RPCs unchanged. The period trigger r
 Additional metadata is still required before deciding whether to revoke authenticated direct INSERT safely: confirm the actual owner of all four SECURITY DEFINER functions and the table privileges of each owner. Section 4 trigger inventory is also outstanding. No SQL has been executed.
 
 - Section 4 trigger result received: among `students`, `point_transactions` and `classes`, the only user-defined trigger is `initialise_student_point_account_after_insert` on `students`, calling `initialise_student_point_account()`. No trigger exists on `point_transactions` or `classes`. The existing student account initialisation trigger is to remain unchanged. No duplicate period-score trigger was found.
+
+- Function-owner/privilege query received: all four point-writing functions are owned by `postgres`, are SECURITY DEFINER with `search_path=""`, and their owner has INSERT on `public.point_transactions`. `authenticated` can execute all four; `anon` cannot. This verifies that the planned revocation of direct authenticated INSERT will not remove the trusted functions' underlying table INSERT permission.
+- Combined with the Section 4 trigger inventory, no existing transaction trigger needs to be retained/merged. The existing student account-initialisation trigger remains unchanged.
