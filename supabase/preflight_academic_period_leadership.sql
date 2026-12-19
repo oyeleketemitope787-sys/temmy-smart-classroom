@@ -78,7 +78,17 @@ where n.nspname = 'public'
   )
 order by c.relname, p.polname;
 
--- 7. Existing function grants for the points RPC.
+-- 7. Confirm browser roles cannot mutate the transaction history directly.
+-- Expected after the new migration: INSERT/UPDATE/DELETE are false for anon/authenticated.
+select
+  has_table_privilege('anon', 'public.point_transactions', 'SELECT') as anon_can_select_history,
+  has_table_privilege('anon', 'public.point_transactions', 'INSERT') as anon_can_insert_history,
+  has_table_privilege('authenticated', 'public.point_transactions', 'SELECT') as authenticated_can_select_history,
+  has_table_privilege('authenticated', 'public.point_transactions', 'INSERT') as authenticated_can_insert_history,
+  has_table_privilege('authenticated', 'public.point_transactions', 'UPDATE') as authenticated_can_update_history,
+  has_table_privilege('authenticated', 'public.point_transactions', 'DELETE') as authenticated_can_delete_history;
+
+-- 8. Existing function grants for the points RPC.
 select p.oid::regprocedure as function_signature,
        r.rolname as grantee,
        has_function_privilege(r.rolname, p.oid, 'EXECUTE') as can_execute
