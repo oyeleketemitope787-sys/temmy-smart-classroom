@@ -901,3 +901,5 @@ Additional metadata is still required before deciding whether to revoke authenti
 - Reduced lock-order risk in period trigger draft: changed the trigger to lock the selected active period row `FOR SHARE` after reading the student's current class, instead of taking a class-row lock after the student may already be locked by marketplace purchase. Teacher period edits continue to lock class then update the period row.
 - Revised migration 1 commit: `8cf56669b6f264e0c31ba28eac704a287407884d`.
 - Migration 1 is now ready for controlled execution in the verified TEST project after one last visual confirmation of project name/ref in Dashboard and SQL Editor. Run migration 1 by itself; do not combine it with migration 2. After it succeeds, perform the migration-1 post-checks and behavioural tests before running migration 2.
+
+- Added read-only migration-1 postflight: `supabase/postflight_academic_periods.sql` (commit `2786195a776193ad7e610860f3518999bee0f915`). It checks new table existence/RLS/grants, trigger definitions, teacher RPC owner/search_path/grants, preserved points-writer ownership and privileges, and the existing student-account initializer trigger.
