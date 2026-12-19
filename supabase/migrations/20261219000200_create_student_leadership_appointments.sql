@@ -615,8 +615,8 @@ begin
         'is_current_class_member', ranked.is_current_class_member,
         'aggregate_points', ranked.aggregate_points,
         'first_period_award_at', ranked.first_period_award_at,
-        'current_role_key', current_role.role_key,
-        'current_role_title', current_role.role_title
+        'current_role_key', active_leadership_role.role_key,
+        'current_role_title', active_leadership_role.role_title
       )
       order by ranked.period_rank
     ),
@@ -631,7 +631,7 @@ begin
       and a.student_id = ranked.student_id
       and a.ended_at is null
     limit 1
-  ) as current_role on true;
+  ) as active_leadership_role on true;
 
   select coalesce(
     jsonb_agg(
