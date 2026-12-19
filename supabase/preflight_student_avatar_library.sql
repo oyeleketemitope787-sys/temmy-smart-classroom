@@ -155,6 +155,7 @@ select
   to_regprocedure('public.student_portal_login_with_session(text)') as avatar_login_rpc,
   to_regprocedure('public._get_student_id_from_portal_session(text)') as session_helper,
   to_regprocedure('public.get_student_avatar_state(text)') as avatar_state_rpc,
+  to_regprocedure('public.get_student_my_leadership(text)') as student_own_leadership_rpc,
   to_regprocedure('public.save_student_avatar_selection(text,uuid)') as avatar_save_rpc,
   to_regprocedure('public.revoke_student_portal_session(text)') as avatar_logout_rpc;
 
