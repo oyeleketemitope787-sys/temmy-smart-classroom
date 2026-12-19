@@ -914,3 +914,12 @@ Additional metadata is still required before deciding whether to revoke authenti
 - Corrected SQL issues discovered during TEST: reserved alias in Leadership summary (CURRENT_ROLE) and ambiguous ranking output-column reference in the period score RPC. The Leadership migration alias was corrected; the period score function was hotfixed in TEST and the base Migration 1 draft now contains the qualification for fresh installs.
 - Added teacher-facing Academic Periods & Leadership UI in index.html and js/academic-periods.js on cloud-test. Static JavaScript syntax check passed. UI has not yet been browser-tested or deployed to the separate TEST frontend site.
 - Remaining before Production readiness: TEST browser preview/end-to-end testing, regression suite, second-teacher authorization checks, UTC date-boundary/timezone decision, and a reconciled clean Production migration sequence. No Production writes or deployment have been performed.
+
+
+## 2026-12-20 — Separate TEST frontend preview prepared
+
+- The separate deployed TEST frontend repository (temmy-smart-classroom-test) uses a newer layout than the development source repository, so its existing page was not overwritten.
+- Prepared draft pull request #7: https://github.com/oyeleketemitope787-sys/temmy-smart-classroom-test/pull/7 from branch academic-period-leadership-preview to main. The PR is open, draft, and unmerged.
+- Preview branch includes the Academic Periods & Leadership tab, class/period selection, period details, score ranking, role title management, appointments/replacements/ending, appointment history and audit history.
+- Preview source-level checks passed: JavaScript syntax, navigation wiring, module loading, all required teacher RPC calls, and no direct browser queries to protected period/leadership tables.
+- TEST frontend deployment branch main has not been modified. Production remains untouched. Browser validation can begin only after the TEST preview PR is reviewed and merged/deployed to the TEST site.
