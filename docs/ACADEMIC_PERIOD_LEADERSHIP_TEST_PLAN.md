@@ -48,6 +48,7 @@ Run with disposable TEST students and record all transaction IDs.
 - Reversal after the period closes still reverses the original period allocation.
 - Student transaction after transfer is attributed to the receiving class's active period; the old class-period total remains unchanged.
 - A transaction outside an active period's inclusive date range does not create a period event.
+- Calendar-date comparison uses the transaction's UTC date (`created_at AT TIME ZONE 'UTC'`). Validate period-boundary behaviour against this rule before release; a later class-time-zone integration may change the calendar-date interpretation.
 - Reconciliation: each score row equals the sum of its period event deltas.
 
 **Historical limitation:** Existing `point_transactions` rows do not contain `class_id`. The migration intentionally does not backfill old transactions because a student's current class cannot safely establish the class they belonged to when an older transaction was created. Period Aggregate tracking begins with qualifying transactions inserted after the trigger is installed. Do not invent or infer historical class attribution.
