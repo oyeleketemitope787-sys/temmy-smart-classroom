@@ -170,12 +170,9 @@ where not t.tgisinternal
   ])
 order by c.relname, t.tgname;
 
--- 10. Existing avatar catalogue/selection row counts only; no student IDs,
---    names, access codes or token hashes are returned.
-select
-  case when to_regclass('public.avatar_library') is null then NULL
-       else (select count(*) from public.avatar_library) end as avatar_catalogue_rows,
-  case when to_regclass('public.student_avatar_selections') is null then NULL
-       else (select count(*) from public.student_avatar_selections) end as student_avatar_selection_rows;
+-- 10. Confirm whether avatar tables already exist. Do not query their rows
+--     before creation; the postflight reports catalogue/selection counts.
+select to_regclass('public.avatar_library') as avatar_library,
+       to_regclass('public.student_avatar_selections') as student_avatar_selections;
 
 -- End of read-only preflight. No schema/data is modified.
