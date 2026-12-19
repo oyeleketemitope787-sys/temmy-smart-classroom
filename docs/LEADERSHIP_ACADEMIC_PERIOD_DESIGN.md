@@ -1,7 +1,7 @@
 # Temmy Smart Classroom — Leadership and Academic Period Design
 
 **Target branch:** `cloud-test`  
-**Status:** Approved design committed; implementation held at the database integration gate because the published TEST frontend and `cloud-test` source both target a Supabase project previously labelled PRODUCTION.  
+**Status:** Approved design committed; TEST project identity verified. Implementation may proceed against `temmy-smart-classroom-test` / `askhdgmjqezvwavfhqzj`; separate paused Production project remains off-limits.  
 **Production:** `main` must remain untouched.
 
 ## 1. Approved behaviour
@@ -141,8 +141,8 @@ Use an isolated disposable database with representative schema and test fixtures
 
 ## 10. Release gate
 
-The previously reported Supabase project reference `askhdgmjqezvwavfhqzj` had a dashboard label reported as PRODUCTION. Read-only schema inspection does not establish that writes are safe. No migration, trigger, RPC, seed, or hosted database change may be applied until the isolated TEST target is positively verified.
+The TEST target is the separate Supabase project `temmy-smart-classroom-test` / `askhdgmjqezvwavfhqzj` in `ap-northeast-1`. The separate `temmy-smart-classroom` project in `ap-southeast-1` is shown paused. Reconfirm the TEST project name/ref in Dashboard and SQL Editor before any manual database write. Never select or modify the separate paused Production project.
 
-**Environment verification update (2026-12-19):** The published GitHub Pages site `https://oyeleketemitope787-sys.github.io/temmy-smart-classroom-test/` is served from `oyeleketemitope787-sys/temmy-smart-classroom-test` (`main`). Its `index.html` hardcodes `https://askhdgmjqezvwavfhqzj.supabase.co`. The working `cloud-test` branch of `oyeleketemitope787-sys/temmy-smart-classroom` also hardcodes that same project URL. This confirms that neither the published TEST frontend nor the current development source is configured to a separate Supabase project. The prior dashboard label warning therefore remains unresolved and is now treated as a confirmed shared-backend mapping. No database migration, trigger, RPC, seed, or other hosted write is authorised until a separate isolated TEST project is provisioned/identified, its project reference and dashboard identity are verified, and the development source is deliberately pointed to it.
+**Environment verification correction (2026-12-19):** The published TEST site and `cloud-test` source both configure `https://askhdgmjqezvwavfhqzj.supabase.co`, which is the separately named `temmy-smart-classroom-test` project in `ap-northeast-1`. The Projects screenshot shows the other project, `temmy-smart-classroom` in `ap-southeast-1`, as paused. The earlier audit misread the TEST project's internal `main / PRODUCTION` branch label as the identity of the separate Production project. This interpretation is superseded by the project-level screenshots and by `docs/IMPLEMENTATION_PROGRESS.md`, section 20, which records that five points migrations were successfully applied in `temmy-smart-classroom-test` and that the live Production project was not selected. Use the TEST project only for TEST work, rechecking its name/ref in Dashboard and SQL Editor before manual writes. The separate paused Production project remains untouched.
 
 Do not deploy to `main` or production without explicit approval.
