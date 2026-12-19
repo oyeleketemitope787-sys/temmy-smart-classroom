@@ -846,3 +846,21 @@ Both the TEST GitHub Pages source and development `cloud-test` source point to t
 - Historical limitation recorded: because legacy `point_transactions` rows do not include `class_id`, do not backfill old rows using a student's current class. Period tracking begins with qualifying transactions after the period trigger is installed.
 - Static source checks confirmed both migration files have balanced function delimiters and transaction wrappers, required role constraints and the intended insert trigger. No live PostgreSQL parser or database execution was available in this pass; SQL syntax/behaviour still require the read-only preflight and controlled TEST execution.
 - **No SQL was executed and no database data/schema changed.** No frontend leadership UI has been committed yet. Continue only in `cloud-test` and the separate TEST project; the paused original project remains untouched.
+
+## 12. Supabase TEST dashboard identity — user screenshot, 2026-12-19
+
+The latest Supabase Project Overview screenshot confirms:
+- Project name: `temmy-smart-classroom-test`.
+- Project URL/ref: `https://askhdgmjqezvwavfhqzj.supabase.co` / `askhdgmjqezvwavfhqzj`.
+- Region: `ap-northeast-1` (Northeast Asia / Tokyo).
+- Status: Healthy.
+- Compute: Nano.
+- Supabase GitHub integration: no repository connected.
+- Supabase database branches: none shown.
+- Dashboard overview reports: no migrations and no backups.
+
+This is project-level confirmation of the designated TEST target. The separate `temmy-smart-classroom` project in `ap-southeast-1` remains paused and off-limits.
+
+The dashboard's “No migrations” overview is not treated as proof that no SQL was previously run manually in SQL Editor; earlier records report five points migrations were executed there. Nor does it show that current GitHub migration drafts have been applied. The live schema, deployed RPC definitions, triggers, grants and table existence must be verified by the read-only preflight before applying either new academic-period migration.
+
+No GitHub-to-Supabase deployment integration is configured. GitHub commits to `cloud-test` therefore remain repository changes only; they do not automatically apply SQL or deploy the database. Both new academic-period/leadership migrations remain unapplied review drafts.
