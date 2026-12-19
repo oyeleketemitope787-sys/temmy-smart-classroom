@@ -85,3 +85,13 @@ A successful migration application is not production approval. Keep all implemen
 - Before the period trigger is enabled, verify that browser roles cannot directly INSERT/UPDATE/DELETE `point_transactions`; the migration revokes those privileges and preserves SELECT history reads. All visible teacher point mutations in both repositories were inspected and use RPC calls.
 - Confirm deployed points-writing functions execute as trusted SECURITY DEFINER owners so their inserts continue to work after browser table-write privileges are revoked.
 - Confirm class-first lock ordering across points, period editing and leadership appointment operations, and run concurrent overlap/appointment tests in TEST.
+
+## Live preflight evidence update — 2026-12-19
+
+The TEST database has returned the following read-only results:
+
+- All four live points writers (`record_student_point_transactions`, `purchase_marketplace_reward`, `refund_marketplace_purchase`, `record_student_punctuality`) are SECURITY DEFINER with `search_path=""`.
+- Their supplied definitions show the existing teacher authentication, ownership checks, idempotency, row locking and atomic point-ledger/account operations. The existing definitions must remain unchanged during the first migration.
+- Direct authenticated INSERT on `point_transactions` is currently permitted, while authenticated UPDATE/DELETE and all anon history access are denied. Browser-source inspection shows point-history access is read-only and teacher mutations call RPCs. The migration proposes revoking direct browser-role INSERT as well as UPDATE/DELETE.
+- Before applying that revoke, inspect the actual function owners and verify each owner has INSERT privilege on `public.point_transactions`. Do not rely on SECURITY DEFINER alone without checking ownership/grants.
+- Existing trigger inventory (Section 4) remains outstanding.
