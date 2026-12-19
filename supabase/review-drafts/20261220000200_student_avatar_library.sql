@@ -431,7 +431,7 @@ CREATE FUNCTION public.get_student_my_leadership(
 )
 RETURNS jsonb
 LANGUAGE plpgsql
-STABLE
+VOLATILE
 SECURITY DEFINER
 SET search_path TO 'pg_catalog'
 AS $function$
@@ -448,9 +448,7 @@ BEGIN
 
     SELECT jsonb_build_object(
         'role_key', appointment.role_key,
-        'title', appointment.role_title_snapshot,
-        'appointed_at', appointment.appointed_at,
-        'period_name', period.name
+        'title', appointment.role_title_snapshot
     )
     INTO v_role
     FROM public.student_leadership_appointments AS appointment
@@ -475,6 +473,9 @@ BEGIN
     RETURN v_role;
 END;
 $function$;
+
+COMMENT ON FUNCTION public.get_student_my_leadership(text) IS
+    'Returns only the caller session student own active-period leadership title and role key; never returns classmates or appointment history.';
 
 -- ---------------------------------------------------------------------
 -- 8. Save the current student's avatar selection
