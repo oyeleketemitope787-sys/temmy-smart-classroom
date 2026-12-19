@@ -160,11 +160,31 @@ begin
   join public.classes as c on c.id = p.class_id
   where p.id = p_period_id
     and c.teacher_id = v_teacher_id
-    and c.active is true
-  for update of p;
+    and c.active is true;
 
   if not found then
     raise exception 'The academic period was not found in this teacher''s active classes.';
+  end if;
+
+  perform 1
+  from public.classes as c
+  where c.id = v_class_id
+    and c.teacher_id = v_teacher_id
+    and c.active is true
+  for update;
+
+  if not found then
+    raise exception 'The selected class is no longer active or owned by this teacher.';
+  end if;
+
+  perform 1
+  from public.class_academic_periods as p
+  where p.id = p_period_id
+    and p.class_id = v_class_id
+  for update;
+
+  if not found then
+    raise exception 'The academic period is no longer available.';
   end if;
 
   select r.title
@@ -247,11 +267,33 @@ begin
   join public.classes as c on c.id = p.class_id
   where p.id = p_period_id
     and c.teacher_id = v_teacher_id
-    and c.active is true
-  for update of p, c;
+    and c.active is true;
 
   if not found then
     raise exception 'The academic period was not found in this teacher''s active classes.';
+  end if;
+
+  -- Lock in the same parent-class -> period -> student order as period edits.
+  perform 1
+  from public.classes as c
+  where c.id = v_class_id
+    and c.teacher_id = v_teacher_id
+    and c.active is true
+  for update;
+
+  if not found then
+    raise exception 'The selected class is no longer active or owned by this teacher.';
+  end if;
+
+  select p.is_active
+    into v_period_active
+  from public.class_academic_periods as p
+  where p.id = p_period_id
+    and p.class_id = v_class_id
+  for update;
+
+  if not found then
+    raise exception 'The academic period is no longer available.';
   end if;
 
   if v_period_active is not true then
@@ -375,6 +417,8 @@ set search_path = ''
 as $function$
 declare
   v_teacher_id uuid := auth.uid();
+  v_class_id uuid;
+  v_period_id uuid;
   v_appointment public.student_leadership_appointments%rowtype;
 begin
   if v_teacher_id is null then
@@ -386,8 +430,8 @@ begin
     raise exception 'Appointment and ending reason are required.';
   end if;
 
-  select a.*
-    into v_appointment
+  select a.academic_period_id, p.class_id
+    into v_period_id, v_class_id
   from public.student_leadership_appointments as a
   join public.class_academic_periods as p
     on p.id = a.academic_period_id
@@ -396,11 +440,44 @@ begin
   where a.id = p_appointment_id
     and a.ended_at is null
     and c.teacher_id = v_teacher_id
-    and c.active is true
-  for update of a, p;
+    and c.active is true;
 
   if not found then
     raise exception 'The active appointment was not found in this teacher''s active classes.';
+  end if;
+
+  -- Match the class -> period -> appointment lock order used by appointment changes.
+  perform 1
+  from public.classes as c
+  where c.id = v_class_id
+    and c.teacher_id = v_teacher_id
+    and c.active is true
+  for update;
+
+  if not found then
+    raise exception 'The selected class is no longer active or owned by this teacher.';
+  end if;
+
+  perform 1
+  from public.class_academic_periods as p
+  where p.id = v_period_id
+    and p.class_id = v_class_id
+  for update;
+
+  if not found then
+    raise exception 'The academic period is no longer available.';
+  end if;
+
+  select a.*
+    into v_appointment
+  from public.student_leadership_appointments as a
+  where a.id = p_appointment_id
+    and a.academic_period_id = v_period_id
+    and a.ended_at is null
+  for update;
+
+  if not found then
+    raise exception 'The leadership appointment has already ended or changed.';
   end if;
 
   update public.student_leadership_appointments
