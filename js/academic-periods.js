@@ -158,7 +158,7 @@ function renderAcademicPeriodDetail() {
     if (holder) actions += '<button type="button" class="btn" onclick="openEndLeadershipAppointmentModal(\'' +
       esc(holder.appointment_id) + '\')">End appointment</button>';
     actions += '<button type="button" class="btn" onclick="openLeadershipRoleTitleModal(\'' +
-      esc(role.role_key) + '\',\'' + esc(role.title) + '\')">Edit title</button>';
+      esc(role.role_key) + '\',\'' + encodeURIComponent(role.title) + '\')">Edit title</button>';
     return '<div class="card" style="box-shadow:none;border:1px solid #d9e2ef;margin:0">' +
       '<div class="summary-title"><div><h3 style="margin:0">' + esc(role.title) + '</h3><div class="small">Role key: ' +
       esc(role.role_key) + '</div></div><span class="tag ' + (holder ? 'plus' : '') + '">' +
@@ -243,7 +243,8 @@ function openAcademicPeriodModal(periodId) {
   }, period ? 'Save changes' : 'Create period');
 }
 
-function openLeadershipRoleTitleModal(roleKey, currentTitle) {
+function openLeadershipRoleTitleModal(roleKey, encodedTitle) {
+  const currentTitle = decodeURIComponent(encodedTitle || '');
   const body =
     '<div class="formrow"><label>Role title</label><input id="leadershipRoleTitle" maxlength="60" value="' + esc(currentTitle) + '" autofocus></div>' +
     '<div class="formrow"><label>Reason for title change</label><textarea id="leadershipRoleTitleReason" rows="3" maxlength="1000" placeholder="Enter a reason for the audit history."></textarea></div>';
