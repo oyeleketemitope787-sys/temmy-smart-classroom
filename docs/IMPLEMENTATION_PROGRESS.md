@@ -923,3 +923,18 @@ Additional metadata is still required before deciding whether to revoke authenti
 - Preview branch includes the Academic Periods & Leadership tab, class/period selection, period details, score ranking, role title management, appointments/replacements/ending, appointment history and audit history.
 - Preview source-level checks passed: JavaScript syntax, navigation wiring, module loading, all required teacher RPC calls, and no direct browser queries to protected period/leadership tables.
 - TEST frontend deployment branch main has not been modified. Production remains untouched. Browser validation can begin only after the TEST preview PR is reviewed and merged/deployed to the TEST site.
+
+## 2026-12-20 — Student Avatar Library final TEST preparation
+
+- Confirmed the remaining pre-Production feature is the Student Avatar Library already represented in the separate TEST frontend.
+- Verified the TEST Pages branch contains all 12 expected WebP assets in `assets/student-avatars/`; all seed paths match existing files.
+- Static frontend review: all five inline scripts parse; avatar state/save/login/logout use authenticated RPC calls; no direct browser query to `avatar_library` or `student_avatar_selections`; raw avatar session tokens are held in memory and are not written to localStorage/sessionStorage.
+- Reviewed the existing TEST `student_portal_sessions` schema previously inspected in the TEST project: token hash, created/expiry/revocation timestamps; exact 12-hour expiry check; SHA-256 hash-format check; student foreign key and unique token hash. The avatar login candidate sets `expires_at = created_at + 12 hours` using one captured timestamp to meet that constraint.
+- Hardened the review migration: new functions use CREATE FUNCTION (fail on name collision rather than silently replace), existing triggers are not dropped, PUBLIC/anon/authenticated/service_role direct EXECUTE is revoked before only the intended browser RPC grants are added, and outstanding sessions are revoked on access credential update/deactivation, access-row deletion and student deactivation.
+- Existing `verify_student_access_code(text)` and `student_portal_login(text)` are not replaced. Existing access-code expiry/lockout enforcement semantics are intentionally not changed by this feature. The previously inspected verify function did not itself enforce `expires_at`, `locked_until` or `failed_attempt_count`; this remains a separate authentication review item and is not claimed as fixed here.
+- Added read-only TEST preflight: `supabase/preflight_student_avatar_library.sql`.
+- Added review-only SQL candidates outside `supabase/migrations/`: `supabase/review-drafts/20261220000200_student_avatar_library.sql` and `supabase/review-drafts/20261220000300_student_avatar_catalogue_seed.sql`.
+- Added read-only postflight: `supabase/postflight_student_avatar_library.sql`.
+- Added acceptance plan: `docs/STUDENT_AVATAR_LIBRARY_TEST_PLAN.md`.
+- No avatar database migration or seed has been executed. Next action is to review the read-only preflight output from the verified TEST project; after that, explicitly approve and run the schema/session migration, then run the catalogue seed separately. Complete database postflight and browser tests with a dedicated QA student before marking the feature complete.
+- No Production repository, Production Supabase project, or Production website has been modified.
