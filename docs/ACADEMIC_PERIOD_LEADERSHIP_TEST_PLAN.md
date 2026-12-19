@@ -95,3 +95,7 @@ The TEST database has returned the following read-only results:
 - Direct authenticated INSERT on `point_transactions` is currently permitted, while authenticated UPDATE/DELETE and all anon history access are denied. Browser-source inspection shows point-history access is read-only and teacher mutations call RPCs. The migration proposes revoking direct browser-role INSERT as well as UPDATE/DELETE.
 - Before applying that revoke, inspect the actual function owners and verify each owner has INSERT privilege on `public.point_transactions`. Do not rely on SECURITY DEFINER alone without checking ownership/grants.
 - Existing trigger inventory (Section 4) remains outstanding.
+
+- Final function-owner check passed: all four deployed points-writing functions are owned by `postgres`, SECURITY DEFINER with empty search_path, have owner INSERT privilege on `point_transactions`, are executable by `authenticated`, and are not executable by `anon`.
+- Section 4 trigger inventory passed: the only inspected trigger is `initialise_student_point_account_after_insert` on `students`; no existing `point_transactions` or `classes` trigger was found.
+- Lock-order improvement applied to migration 1: the period-scoring trigger now locks only the matching academic-period row `FOR SHARE`, rather than taking a second class-row lock after the student lock. This avoids a class/student lock cycle with the existing marketplace purchase RPC. Period edit/save remains class-first, then period-row update.
