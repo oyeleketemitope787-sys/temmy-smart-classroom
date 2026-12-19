@@ -81,6 +81,16 @@ The existing TEST `verify_student_access_code(text)` definition was previously i
 - Math Champion remains the existing Aggregate Points reward level and is not changed by leadership assignment. The leadership crown and Math Champion reward remain separate.
 - Verify two students in the same class: each session can retrieve only its own role, and neither response nor UI contains the other student's identity or role.
 
+## Existing TEST installation and targeted leadership-card patch
+
+A read-only TEST diagnostic confirmed that `avatar_library`, `student_avatar_selections` and `student_portal_sessions` already exist, owned by postgres and with RLS enabled. It confirmed 12 active catalogue rows, exactly one active default, and 2 saved student selections. Preserve both saved selections. Existing avatar login, avatar-state, save-selection, logout and private session-validation functions are present. Direct anon/authenticated/service_role table privileges on the avatar/session tables are all false.
+
+The preflight did not find `get_student_my_leadership(text)`. Do not run the all-in-one avatar/session migration or catalogue seed against this existing installation: the tables and functions already exist and the seed has already been applied.
+
+Use the narrow additive patch `supabase/review-drafts/20261220000400_add_student_personal_leadership_rpc.sql` only. It creates the missing session-bound RPC and grants EXECUTE to anon/authenticated student portal clients. It does not create or alter tables, saved selections, existing avatar RPCs, access-code verification or expiry behaviour. The patch stops if dependencies are absent or if the target function already exists.
+
+After the patch, run the read-only `supabase/postflight_student_avatar_library.sql`. Confirm the personal RPC is postgres-owned SECURITY DEFINER, has `search_path=pg_catalog`, is not executable by PUBLIC/service_role, is executable by anon/authenticated, and returns only the current session student's `role_key` and `title`.
+
 ## Completion gate
 
 The feature is complete only after the database preflight, migration, seed, security postflight, student browser tests and regression tests above pass on TEST. No Production database or website changes are included.
