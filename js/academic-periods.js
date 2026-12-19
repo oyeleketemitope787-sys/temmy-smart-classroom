@@ -268,17 +268,27 @@ function openLeadershipAppointmentModal(roleKey) {
   const summary = selectedPeriodLeadershipSummary;
   const period = summary?.period;
   if (!period || !period.is_active) return alert('Leadership appointments are only available in an active period.');
-  const candidates = (summary.students || []).filter(s => s.is_active && s.is_current_class_member && !s.current_role_key);
+  const candidates = (summary.students || [])
+    .filter(s => s.is_active && s.is_current_class_member && !s.current_role_key)
+    .sort((a, b) => {
+      const rankA = Number(a.period_rank) || Number.MAX_SAFE_INTEGER;
+      const rankB = Number(b.period_rank) || Number.MAX_SAFE_INTEGER;
+      return rankA - rankB;
+    });
   if (!candidates.length) return alert('There are no eligible unappointed students in this class.');
   const role = (summary.roles || []).find(r => r.role_key === roleKey);
   if (!role) return alert('The selected leadership role is unavailable.');
   const options = candidates.map(s => {
     const name = [s.first_name, s.last_name].filter(Boolean).join(' ').trim() || 'Unnamed student';
-    return '<option value="' + esc(s.student_id) + '">' + esc(name) + '</option>';
+    const rank = Number(s.period_rank) || '—';
+    const points = Number(s.aggregate_points) || 0;
+    const label = '#' + rank + ' — ' + name + ' — ' + points + ' Period Aggregate Points';
+    return '<option value="' + esc(s.student_id) + '">' + esc(label) + '</option>';
   }).join('');
   const body =
-    '<div class="notice">' + (role.current_holder ? 'The current holder will be ended and preserved in history when the successor is appointed.' : 'Select an eligible student for this leadership position.') + '</div>' +
-    '<div class="formrow"><label>Student</label><select id="leadershipCandidate" class="select">' + options + '</select></div>' +
+    '<div class="notice">Candidates are ordered by Period Aggregate Points (highest first). Equal totals follow the earliest qualifying award timestamp. Spendable Points are not used for leadership ranking. ' +
+    (role.current_holder ? 'The current holder will be ended and preserved in history when the successor is appointed.' : 'Select an eligible student for this leadership position.') + '</div>' +
+    '<div class="formrow"><label>Student (rank and Period Aggregate Points)</label><select id="leadershipCandidate" class="select">' + options + '</select></div>' +
     '<div class="formrow"><label>Appointment / replacement reason</label><textarea id="leadershipAppointmentReason" rows="3" maxlength="1000" placeholder="Enter the reason for this appointment."></textarea></div>';
   openModal(role.current_holder ? 'Replace ' + role.title : 'Appoint ' + role.title, body, async () => {
     const studentId = document.getElementById('leadershipCandidate')?.value || '';
