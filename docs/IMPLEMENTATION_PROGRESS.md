@@ -938,3 +938,14 @@ Additional metadata is still required before deciding whether to revoke authenti
 - Added acceptance plan: `docs/STUDENT_AVATAR_LIBRARY_TEST_PLAN.md`.
 - No avatar database migration or seed has been executed. Next action is to review the read-only preflight output from the verified TEST project; after that, explicitly approve and run the schema/session migration, then run the catalogue seed separately. Complete database postflight and browser tests with a dedicated QA student before marking the feature complete.
 - No Production repository, Production Supabase project, or Production website has been modified.
+
+## 2026-12-20 — Personal student leadership display
+
+- Implemented the student-facing personal leadership card in the TEST frontend branch `feature/student-avatar-library`.
+- A student sees the card only when their own verified portal session has an unended appointment in an active academic period for their current class.
+- The card displays only the student's own title, crown and ACTIVE status, plus the agreed character quote: “Leadership is doing what is right, showing respect, taking responsibility and setting a good example every day. A true leader leads by example.”
+- No classmate directory, peer leadership names, peer appointment data or appointment history is returned to students.
+- Added `get_student_my_leadership(text)` to the reviewed avatar/session TEST migration candidate. It accepts only a portal session token, resolves identity through `_get_student_id_from_portal_session`, and returns only `role_key` and the caller's own `title`. It is a volatile SECURITY DEFINER function because the session helper performs row locks; search_path is restricted to `pg_catalog`.
+- Added the RPC to TEST preflight/postflight and added browser acceptance tests for all four roles, non-appointed students, replacement/ended appointments, cross-student privacy and separation from Math Champion.
+- Frontend static validation passed: all five inline scripts parse. No direct browser table access or student-ID parameter is introduced.
+- The database migration remains in `supabase/review-drafts/`; it has not been executed. The Student Avatar Library/portal-session preflight remains the next database action before explicit TEST migration approval. Production is untouched.
