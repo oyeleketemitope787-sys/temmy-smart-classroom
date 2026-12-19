@@ -73,7 +73,7 @@ Run with disposable TEST students and record all transaction IDs.
 - Global Aggregate/Spendable account values remain correct.
 - Marketplace still changes Spendable only.
 - Student access-code login, history, point summary, class operations and existing activity workflows remain unchanged.
-- No client can directly write balances, event rows, period settings, appointments or audit rows.
+- No client can directly write balances, point transaction history, period events, period settings, appointments or audit rows. Existing authenticated SELECT access to point history remains intact.
 
 ## Release boundary
 
