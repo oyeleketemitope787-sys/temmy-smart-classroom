@@ -1,7 +1,7 @@
 # Temmy Smart Classroom — Leadership and Academic Period Design
 
 **Target branch:** `cloud-test`  
-**Status:** Design specification prepared; database migration and UI integration pending isolated-environment verification.  
+**Status:** Approved design committed; implementation held at the database integration gate because the published TEST frontend and `cloud-test` source both target a Supabase project previously labelled PRODUCTION.  
 **Production:** `main` must remain untouched.
 
 ## 1. Approved behaviour
@@ -142,5 +142,7 @@ Use an isolated disposable database with representative schema and test fixtures
 ## 10. Release gate
 
 The previously reported Supabase project reference `askhdgmjqezvwavfhqzj` had a dashboard label reported as PRODUCTION. Read-only schema inspection does not establish that writes are safe. No migration, trigger, RPC, seed, or hosted database change may be applied until the isolated TEST target is positively verified.
+
+**Environment verification update (2026-12-19):** The published GitHub Pages site `https://oyeleketemitope787-sys.github.io/temmy-smart-classroom-test/` is served from `oyeleketemitope787-sys/temmy-smart-classroom-test` (`main`). Its `index.html` hardcodes `https://askhdgmjqezvwavfhqzj.supabase.co`. The working `cloud-test` branch of `oyeleketemitope787-sys/temmy-smart-classroom` also hardcodes that same project URL. This confirms that neither the published TEST frontend nor the current development source is configured to a separate Supabase project. The prior dashboard label warning therefore remains unresolved and is now treated as a confirmed shared-backend mapping. No database migration, trigger, RPC, seed, or other hosted write is authorised until a separate isolated TEST project is provisioned/identified, its project reference and dashboard identity are verified, and the development source is deliberately pointed to it.
 
 Do not deploy to `main` or production without explicit approval.
