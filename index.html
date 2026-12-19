@@ -2017,6 +2017,7 @@ async function sendStudentPortalMessage(){
   const next=totalPoints>=500?500:totalPoints>=150?500:totalPoints>=100?150:totalPoints>=50?100:50;
   const previous=level==='Champion'?500:level==='Gold'?150:level==='Silver'?100:level==='Bronze'?50:0;
   const progress=level==='Champion'?100:Math.min(100,Math.max(0,((totalPoints-previous)/(next-previous))*100));
+  const progressLabel=level==='Champion'?'500 / 500 points':`${Math.max(0,totalPoints-previous)} / ${next-previous} points toward ${next===500?'Champion':next===150?'Gold':next===100?'Silver':'Bronze'}`;
    const todayKey=new Date().toISOString().slice(0,10);
   const todayRows=studentPortalHistory.filter(r=>(r.created_at||'').slice(0,10)===todayKey);
   const todayNet=todayRows.reduce((sum,r)=>sum+(Number(r.points)||0),0);
@@ -2058,7 +2059,7 @@ ${studentPortalPointAccountError?`<div class="notice" style="background:#fff0f0;
   </div>
 
   <div class="small" style="margin-top:5px">
-    ${Math.min(totalPoints,500)} / 500 points
+    ${progressLabel}
   </div>
 </div>
 <div class="card" style="box-shadow:none;border:1px solid #e1e6ee;margin-top:16px">
