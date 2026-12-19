@@ -254,6 +254,17 @@ begin
     return new;
   end if;
 
+  -- Match the parent-class-first lock order used by the points RPC and
+  -- period editor. This also serializes direct inserts against period changes.
+  perform 1
+  from public.classes as c
+  where c.id = v_class_id
+  for update;
+
+  if not found then
+    return new;
+  end if;
+
   -- Academic period dates are calendar dates. Use the transaction's UTC date
   -- explicitly so identical instants cannot be classified differently by session TZ.
   select count(*)
