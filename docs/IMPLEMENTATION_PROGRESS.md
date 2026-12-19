@@ -816,6 +816,9 @@ User approved protecting the entire student access-code authentication pathway, 
 - Inspected `oyeleketemitope787-sys/temmy-smart-classroom` branch `cloud-test`: its `index.html` also configures project `askhdgmjqezvwavfhqzj`.
 - This is the same project reference previously reported with a PRODUCTION dashboard label. A TEST-named GitHub repository/site is therefore not evidence of an isolated TEST database.
 - Database changes remain blocked: no migration, trigger, RPC, seed, backfill, or write query may be applied to that project.
+
+- Follow-up safe UI correction on `cloud-test`: updated the student reward progress denominator/label so the displayed fraction matches the next milestone (e.g. 0/50 toward Bronze), rather than showing a misleading fixed 0/500 while the copy says Bronze. Commit: `9d90ecf72eceacc4e55f02881075844190b49d3b`. This is not deployed to the published site.
+
 - The supplied student-dashboard screenshot also shows a reward-progress label mismatch: “50 more points to Bronze” alongside “0 / 500 points”. This is logged as a separate frontend correction and is not mixed into the leadership/academic-period work.
 - Safe work completed in this pass is source inspection and documentation only; no hosted database, published site, or production branch was changed.
 - Next gate: obtain a separately provisioned/identified isolated Supabase TEST project, verify its dashboard identity and project reference, then change the development source configuration and re-run read-only schema/trigger preflight before preparing or applying the migration.
