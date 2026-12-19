@@ -819,6 +819,6 @@ User approved protecting the entire student access-code authentication pathway, 
 
 - Follow-up safe UI correction on `cloud-test`: updated the student reward progress denominator/label so the displayed fraction matches the next milestone (e.g. 0/50 toward Bronze), rather than showing a misleading fixed 0/500 while the copy says Bronze. Commit: `9d90ecf72eceacc4e55f02881075844190b49d3b`. This is not deployed to the published site.
 
-- The supplied student-dashboard screenshot also shows a reward-progress label mismatch: “50 more points to Bronze” alongside “0 / 500 points”. This is logged as a separate frontend correction and is not mixed into the leadership/academic-period work.
-- Safe work completed in this pass is source inspection and documentation only; no hosted database, published site, or production branch was changed.
+- The supplied student-dashboard screenshot showed a reward-progress mismatch: “50 more points to Bronze” alongside “0 / 500 points”. The label is now corrected on `cloud-test` as recorded above; the published TEST site has not been changed.
+- Safe work completed in this pass includes source/environment inspection, the branch-only reward-progress correction and documentation updates. No hosted database, published site, or production branch was changed.
 - Next gate: obtain a separately provisioned/identified isolated Supabase TEST project, verify its dashboard identity and project reference, then change the development source configuration and re-run read-only schema/trigger preflight before preparing or applying the migration.
