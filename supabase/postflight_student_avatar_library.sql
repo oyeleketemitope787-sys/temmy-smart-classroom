@@ -61,6 +61,7 @@ where n.nspname = 'public'
     'student_portal_login_with_session',
     '_get_student_id_from_portal_session',
     'get_student_avatar_state',
+    'get_student_my_leadership',
     'save_student_avatar_selection',
     'revoke_student_portal_session',
     'revoke_student_portal_sessions_on_credential_change',
