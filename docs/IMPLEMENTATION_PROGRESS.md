@@ -864,3 +864,17 @@ This is project-level confirmation of the designated TEST target. The separate `
 The dashboard's “No migrations” overview is not treated as proof that no SQL was previously run manually in SQL Editor; earlier records report five points migrations were executed there. Nor does it show that current GitHub migration drafts have been applied. The live schema, deployed RPC definitions, triggers, grants and table existence must be verified by the read-only preflight before applying either new academic-period migration.
 
 No GitHub-to-Supabase deployment integration is configured. GitHub commits to `cloud-test` therefore remain repository changes only; they do not automatically apply SQL or deploy the database. Both new academic-period/leadership migrations remain unapplied review drafts.
+
+### Academic-period TEST preflight — results received 2026-12-19
+
+Read-only results received from the user's Supabase SQL Editor session for the designated TEST project:
+
+- Section 1: `current_database() = postgres`, role `postgres`, session timezone `UTC`. The dashboard project identity is separately confirmed as `temmy-smart-classroom-test` / `askhdgmjqezvwavfhqzj`.
+- Section 2: required `classes`, `students`, `teacher_profiles` and `point_transactions` columns are present, including `created_at`, `reverses_transaction_id` and `reverses_action_type`.
+- Section 5: `supabase_migrations.schema_migrations` is absent. This does not contradict the earlier manual SQL Editor migration record.
+- Section 6: all five proposed academic-period/leadership tables are absent.
+- Section 7: RLS is enabled on `point_transactions`, `student_point_accounts` and `student_point_operation_requests`; account and request tables show no direct policies. Point history currently has teacher INSERT and SELECT policies.
+- Section 8: `anon` cannot SELECT or INSERT point history; `authenticated` can SELECT and INSERT, but cannot UPDATE or DELETE. The new period migration intentionally revokes direct browser-role INSERT/UPDATE/DELETE while preserving existing SELECT access. Before applying that hardening, verify every live writer is an appropriately owned SECURITY DEFINER RPC and no legitimate browser workflow depends on direct inserts.
+- A prior result for Section 9 confirmed `record_student_point_transactions(uuid,uuid,jsonb)` can execute for `authenticated` and cannot execute for `anon`.
+
+Still outstanding before migration approval: Section 3 full deployed function definitions; Section 4 existing user-defined trigger inventory; foreign-key/constraint and policy expression review; post-migration privilege and regression tests. No migration has been executed.
