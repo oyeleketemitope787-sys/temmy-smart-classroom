@@ -48,7 +48,12 @@ select p.oid::regprocedure as function_signature,
        has_function_privilege('anon', p.oid, 'EXECUTE') as anon_execute,
        has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated_execute,
        has_function_privilege('service_role', p.oid, 'EXECUTE') as service_role_execute,
-       has_function_privilege('public', p.oid, 'EXECUTE') as public_execute
+       EXISTS (
+         SELECT 1
+         FROM aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) acl
+         WHERE acl.grantee = 0
+           AND acl.privilege_type = 'EXECUTE'
+       ) as public_execute
 from pg_proc p
 join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public'
