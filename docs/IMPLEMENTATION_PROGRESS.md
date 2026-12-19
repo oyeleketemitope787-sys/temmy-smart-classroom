@@ -806,3 +806,16 @@ No migration has been executed; no schema/table/function has been created in the
 ### Rate limiter scope approved — 2026-11-25
 
 User approved protecting the entire student access-code authentication pathway, not merely localization preference requests. The limiter should run before access-code verification in the existing student login flow. It should not require re-entering an access code for every request after a student session is established. The current SQL draft's `student_language_*` names are too narrow and must be generalized before application. Next: inspect the existing login Edge Function and frontend call path on `cloud-test`, then revise SQL and Edge Function integration together. No migration has been applied.
+
+
+## 9. Environment verification update — 2026-12-19
+
+- Inspected the published TEST site URL: `https://oyeleketemitope787-sys.github.io/temmy-smart-classroom-test/`.
+- Confirmed it is served from repository `oyeleketemitope787-sys/temmy-smart-classroom-test`, branch `main`.
+- Inspected that repository's `index.html`: it configures Supabase project `askhdgmjqezvwavfhqzj`.
+- Inspected `oyeleketemitope787-sys/temmy-smart-classroom` branch `cloud-test`: its `index.html` also configures project `askhdgmjqezvwavfhqzj`.
+- This is the same project reference previously reported with a PRODUCTION dashboard label. A TEST-named GitHub repository/site is therefore not evidence of an isolated TEST database.
+- Database changes remain blocked: no migration, trigger, RPC, seed, backfill, or write query may be applied to that project.
+- The supplied student-dashboard screenshot also shows a reward-progress label mismatch: “50 more points to Bronze” alongside “0 / 500 points”. This is logged as a separate frontend correction and is not mixed into the leadership/academic-period work.
+- Safe work completed in this pass is source inspection and documentation only; no hosted database, published site, or production branch was changed.
+- Next gate: obtain a separately provisioned/identified isolated Supabase TEST project, verify its dashboard identity and project reference, then change the development source configuration and re-run read-only schema/trigger preflight before preparing or applying the migration.
