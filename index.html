@@ -47,7 +47,7 @@ let passwordFlowActive=false;
 <div class="wrap">
 <nav class="nav">
 <button id="studentsTab" class="active" onclick="showTab('students')">🧑‍🎓 <span data-i18n="navigation.students">Students</span></button>
-<button id="classesTab" onclick="showTab('classes')">🏫 <span data-i18n="navigation.classes">My Classes</span></button><button id="groupsTab" onclick="showTab('groups')">👥 <span data-i18n="navigation.groups">Groups</span></button>
+<button id="classesTab" onclick="showTab('classes')">🏫 <span data-i18n="navigation.classes">My Classes</span></button><button id="periodsTab" onclick="showTab('periods')">🗓️ Academic Periods &amp; Leadership</button><button id="groupsTab" onclick="showTab('groups')">👥 <span data-i18n="navigation.groups">Groups</span></button>
 <button id="activitiesTab" onclick="showTab('activities')">📚 <span data-i18n="navigation.activities">Activities</span></button>
 <button id="awardTab" onclick="showTab('award')"><span data-i18n="navigation.awardPoints">Award Points</span></button>
 <button id="marketTab" onclick="showTab('market')"><span data-i18n="navigation.marketplace">Marketplace</span></button>
@@ -184,6 +184,32 @@ let passwordFlowActive=false;
 
 <section id="classes" class="hidden"><div class="card"><h2>🏫 <span data-i18n="classes.classesTitle">My Classes</span></h2><div class="notice" data-i18n="classes.classesDescription">Create and manage your classes. Your classes and student data are loaded from the production cloud database.</div><button class="btn primary" onclick="openCreateClass()">➕ <span data-i18n="classes.createNewClass">Create New Class</span></button><div id="classCards"></div></div></section>
 
+<section id="periods" class="hidden">
+  <div class="card">
+    <div class="summary-title">
+      <div>
+        <h2>🗓️ Academic Periods &amp; Leadership</h2>
+        <div class="small">Manage class academic periods, period Aggregate Points, leadership appointments and appointment history.</div>
+      </div>
+      <div class="controls" style="margin:0">
+        <select id="academicPeriodClassSelect" class="select" aria-label="Select class for academic periods"></select>
+        <button type="button" class="btn primary" onclick="openAcademicPeriodModal()">Create Academic Period</button>
+        <button type="button" class="btn" onclick="loadAcademicPeriods()">Refresh</button>
+      </div>
+    </div>
+    <div id="academicPeriodStatus" class="notice" style="display:none;margin-top:12px" aria-live="polite"></div>
+    <div class="grid2" style="align-items:start;margin-top:16px">
+      <div class="card" style="box-shadow:none;border:1px solid #d9e2ef">
+        <h3>Class academic periods</h3>
+        <div id="academicPeriodList"><div class="empty">Select a class to load academic periods.</div></div>
+      </div>
+      <div id="academicPeriodDetail">
+        <div class="empty">Select an academic period to view scores and leadership.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="market" class="hidden"><div class="controls"><button class="btn primary" onclick="openAddReward()">➕ Create Marketplace Item</button></div><div class="card"><h2>🛒 Marketplace</h2><div class="small">Students spend points earned in the selected class.</div><div id="marketItems" class="market" style="margin-top:16px"></div></div></section>
 
 <section id="purchases" class="hidden"><div class="card"><h2>📜 Purchase History</h2><div class="small">Complete marketplace history for all classes and students. Purchases made for multiple students are recorded individually.</div><div id="purchaseList" style="margin-top:16px"></div></div></section>
@@ -311,9 +337,9 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 function current(){return data.classes[data.currentClass]||null}
 function now(){return new Date().toLocaleString()}
 function showTab(tab){
-const tabs=['students','classes','groups','activities','award','market','purchases','reports','history','portal','account','messages'];
+const tabs=['students','classes','periods','groups','activities','award','market','purchases','reports','history','portal','account','messages'];
 tabs.forEach(t=>{const el=document.getElementById(t);if(el)el.classList.toggle('hidden',t!==tab);});
-const buttons=['studentsTab','classesTab','groupsTab','activitiesTab','awardTab','marketTab','purchasesTab','reportsTab','historyTab','portalTab','accountTab','messagesTab'];
+const buttons=['studentsTab','classesTab','periodsTab','groupsTab','activitiesTab','awardTab','marketTab','purchasesTab','reportsTab','historyTab','portalTab','accountTab','messagesTab'];
 buttons.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('active');});
 const active=document.getElementById(tab+'Tab');if(active)active.classList.add('active');
 if(tab==='award')syncAwardClass();
@@ -322,6 +348,7 @@ if(tab==='activities')loadCloudActivities();
 if(tab==='reports')renderReports();
 if(tab==='history')syncHistorySelectors();
 if(tab==='portal')syncPortalSelectors();
+if(tab==='periods')loadAcademicPeriods();
 }
 let teacherMessageRows=[];
 let selectedTeacherStudentId='';
@@ -2473,6 +2500,7 @@ renderAll();
 resetAwardAutoLock();
 ['click','keydown','touchstart'].forEach(evt=>document.addEventListener(evt,()=>{if(!data.awardLocked&&document.getElementById('award')&&!document.getElementById('award').classList.contains('hidden'))resetAwardAutoLock();},{passive:true}));
 </script>
+<script src="./js/academic-periods.js"></script>
 
 <script>
 function authRequiredHTML(){return `<div class="notice"><strong>Teacher sign-in required.</strong><br>Sign in to manage your cloud classes and students.</div><div class="formrow"><label>Email</label><input id="authEmail" type="email" placeholder="Teacher email"></div><div class="formrow"><label>Password</label><input id="authPassword" type="password" placeholder="Password"></div><div class="controls"><button class="btn primary" onclick="signInTeacher()">Sign In</button><button class="btn" onclick="sendPasswordRecoveryFromLogin()">Forgot Password</button></div>`}
