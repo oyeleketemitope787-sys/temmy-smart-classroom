@@ -903,3 +903,14 @@ Additional metadata is still required before deciding whether to revoke authenti
 - Migration 1 is now ready for controlled execution in the verified TEST project after one last visual confirmation of project name/ref in Dashboard and SQL Editor. Run migration 1 by itself; do not combine it with migration 2. After it succeeds, perform the migration-1 post-checks and behavioural tests before running migration 2.
 
 - Added read-only migration-1 postflight: `supabase/postflight_academic_periods.sql` (commit `2786195a776193ad7e610860f3518999bee0f915`). It checks new table existence/RLS/grants, trigger definitions, teacher RPC owner/search_path/grants, preserved points-writer ownership and privileges, and the existing student-account initializer trigger.
+
+
+## 2026-12-20 — Academic Periods, Aggregate Points and Leadership TEST completion
+
+- Migration 1 and Migration 2 have been applied successfully to TEST project temmy-smart-classroom-test / askhdgmjqezvwavfhqzj. Production remains paused and untouched.
+- Migration 1 passed all eight structural/security postflight checks and the controlled QA accounting tests: positive awards, negative behaviour deductions, signed activity-score corrections, marketplace purchase/refund isolation, exact award reversal, reversal after period closure, idempotency, and final score/event-ledger reconciliation.
+- Migration 2 passed role seeding, table RLS/privilege checks, four teacher RPC security checks, title editing/audit, four appointments, appointment ending, atomic Captain replacement, preservation of history, restoration of the QA leadership arrangement, and point-correction leadership retention.
+- Student transfer has been explicitly excluded from Temmy Smart Classroom scope; it belongs to Temmy Learning Hub.
+- Corrected SQL issues discovered during TEST: reserved alias in Leadership summary (CURRENT_ROLE) and ambiguous ranking output-column reference in the period score RPC. The Leadership migration alias was corrected; the period score function was hotfixed in TEST and the base Migration 1 draft now contains the qualification for fresh installs.
+- Added teacher-facing Academic Periods & Leadership UI in index.html and js/academic-periods.js on cloud-test. Static JavaScript syntax check passed. UI has not yet been browser-tested or deployed to the separate TEST frontend site.
+- Remaining before Production readiness: TEST browser preview/end-to-end testing, regression suite, second-teacher authorization checks, UTC date-boundary/timezone decision, and a reconciled clean Production migration sequence. No Production writes or deployment have been performed.
