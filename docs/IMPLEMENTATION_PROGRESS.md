@@ -812,13 +812,20 @@ User approved protecting the entire student access-code authentication pathway, 
 
 - Inspected the published TEST site URL: `https://oyeleketemitope787-sys.github.io/temmy-smart-classroom-test/`.
 - Confirmed it is served from repository `oyeleketemitope787-sys/temmy-smart-classroom-test`, branch `main`.
-- Inspected that repository's `index.html`: it configures Supabase project `askhdgmjqezvwavfhqzj`.
-- Inspected `oyeleketemitope787-sys/temmy-smart-classroom` branch `cloud-test`: its `index.html` also configures project `askhdgmjqezvwavfhqzj`.
-- This is the same project reference previously reported with a PRODUCTION dashboard label. A TEST-named GitHub repository/site is therefore not evidence of an isolated TEST database.
-- Database changes remain blocked: no migration, trigger, RPC, seed, backfill, or write query may be applied to that project.
+- Inspected both frontend source files: the published TEST site and `cloud-test` branch configure project ref `askhdgmjqezvwavfhqzj`.
+- Reconciled this ref against the project-level screenshots and the earlier successful migration record in section 20: it belongs to the separate `temmy-smart-classroom-test` project in `ap-northeast-1`, not the separate `temmy-smart-classroom` project in `ap-southeast-1`.
+- The Projects screenshot shows the separate `temmy-smart-classroom` project as paused. The `PRODUCTION` label previously observed was on the TEST project's internal `main` database branch and was incorrectly treated as the identity of the separate live Production project.
+- The prior conclusion that the TEST app shared the live Production backend is superseded. TEST work may proceed against `askhdgmjqezvwavfhqzj` after a fresh Dashboard/SQL Editor name-and-ref check. Never select or modify the separate paused Production project.
 
 - Follow-up safe UI correction on `cloud-test`: updated the student reward progress denominator/label so the displayed fraction matches the next milestone (e.g. 0/50 toward Bronze), rather than showing a misleading fixed 0/500 while the copy says Bronze. Commit: `9d90ecf72eceacc4e55f02881075844190b49d3b`. This is not deployed to the published site.
 
 - The supplied student-dashboard screenshot showed a reward-progress mismatch: “50 more points to Bronze” alongside “0 / 500 points”. The label is now corrected on `cloud-test` as recorded above; the published TEST site has not been changed.
 - Safe work completed in this pass includes source/environment inspection, the branch-only reward-progress correction and documentation updates. No hosted database, published site, or production branch was changed.
-- Next gate: obtain a separately provisioned/identified isolated Supabase TEST project, verify its dashboard identity and project reference, then change the development source configuration and re-run read-only schema/trigger preflight before preparing or applying the migration.
+- Next gate: continue leadership/academic-period implementation against the verified TEST project. First run the current read-only schema, trigger and RPC preflight in the `temmy-smart-classroom-test` SQL Editor; then prepare and review the additive migration. Keep all SQL/write actions confined to that project and keep the separate paused Production project untouched.
+
+
+## 10. Environment identity correction — 2026-12-19
+
+The prior section 9 conclusion that the TEST frontend shared the live Production backend is superseded. The user's project screenshots identify the two Supabase projects separately: `temmy-smart-classroom` in `ap-southeast-1` is paused; `temmy-smart-classroom-test` in `ap-northeast-1` is the non-paused TEST project with ref `askhdgmjqezvwavfhqzj`. The earlier record in section 20 independently confirms that the user ran the five points migrations successfully in the separately named TEST project and did not select the live Production project. The Supabase branch selector's `main / PRODUCTION` label inside the TEST project was not sufficient to classify the whole project as Production.
+
+Both the TEST GitHub Pages source and development `cloud-test` source point to the TEST project ref. Continue with TEST implementation and verification only after rechecking the exact project name/ref in the dashboard before manual SQL execution. Keep the separate paused `temmy-smart-classroom` Production project untouched. This correction does not constitute approval to deploy to Production.
