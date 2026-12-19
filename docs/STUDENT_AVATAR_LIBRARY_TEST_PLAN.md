@@ -70,6 +70,17 @@ Use a dedicated QA student and their current access code. Do not post access cod
 
 The existing TEST `verify_student_access_code(text)` definition was previously inspected and does not enforce `student_access.expires_at`, `locked_until` or `failed_attempt_count`. This avatar work intentionally reuses its existing verification behaviour and does not change those controls. Do not represent this feature as fixing or newly enforcing access-code expiry/lockout; that is a separate security decision requiring its own review and approval.
 
+## Personal leadership display
+
+- The student leadership card appears only when the verified session's own student has an unended appointment in an active academic period in their current class.
+- The card shows only the student's own role title, crown, ACTIVE label and the character quote: "Leadership is... Doing what is right, showing respect, taking responsibility and setting a good example every day. A true leader leads by example."
+- Students with no current appointment see no leadership card and are not shown a directory, classmate names, classmate roles or leadership history.
+- The session-bound RPC accepts only a session token, not a student ID. Its response contains only `role_key` and the student's own `title`.
+- Test Class Captain, Disciplinary Prefect and both Sanitary Prefect roles. All appointed leaders receive the personal crown and quote; the title uses the teacher-approved snapshot.
+- After ending or replacing an appointment, log out and back in: the former holder must no longer see the card and the new holder must see their own title. A closed/inactive period must not show the card.
+- Math Champion remains the existing Aggregate Points reward level and is not changed by leadership assignment. The leadership crown and Math Champion reward remain separate.
+- Verify two students in the same class: each session can retrieve only its own role, and neither response nor UI contains the other student's identity or role.
+
 ## Completion gate
 
 The feature is complete only after the database preflight, migration, seed, security postflight, student browser tests and regression tests above pass on TEST. No Production database or website changes are included.
