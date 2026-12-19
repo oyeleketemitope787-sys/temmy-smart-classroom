@@ -26,7 +26,7 @@ Teachers configure periods for each class using:
 - end date;
 - active/inactive state.
 
-Dates are inclusive. A class may have only one active period at a time. Period boundaries must be validated, and overlapping active periods for the same class must be rejected. A period's identity is a stable UUID; changing its display name must not rewrite historical appointments or scores.
+Dates are inclusive. A class may have only one active period at a time. Period boundaries must be validated, and overlapping active periods for the same class must be rejected. A period's identity is a stable UUID; changing its display name must not rewrite historical appointments or scores. The initial period-ledger draft evaluates transaction dates in UTC for deterministic server-side boundaries; local-time calendar semantics should be reconciled with the approved class time-zone preference work before release.
 
 The first period is explicitly created by the teacher. Do not silently infer a school calendar or create a period from the device clock.
 
@@ -39,7 +39,7 @@ Add a separate period score keyed by:
 - academic_period_id;
 - student_id.
 
-A valid points transaction contributes to the period Aggregate score only when it is recorded for a student who belongs to that class and an active period covers the server transaction timestamp.
+A valid points transaction contributes to the period Aggregate score only when it is recorded for a student who belongs to that class and an active period covers the server transaction timestamp. The transaction's class/period attribution is captured at insertion time. Because existing `point_transactions` rows have no `class_id`, the implementation must not backfill legacy rows against a student's current class; doing so could misattribute transactions after a transfer. The draft starts period tracking with new transactions after its trigger is installed.
 
 Accounting follows the existing approved Aggregate policy:
 - positive and activity_score awards increase period Aggregate Points;
