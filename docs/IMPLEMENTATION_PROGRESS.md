@@ -891,3 +891,5 @@ The user supplied live `pg_get_functiondef` output for all four point-writing op
 These bodies support retaining the existing RPCs unchanged. The period trigger returns without a score change for marketplace purchases and marketplace refunds because purchases have no period allocation to reverse. Positive/activity-score records and undo of an existing period allocation are handled by the new period event ledger.
 
 Additional metadata is still required before deciding whether to revoke authenticated direct INSERT safely: confirm the actual owner of all four SECURITY DEFINER functions and the table privileges of each owner. Section 4 trigger inventory is also outstanding. No SQL has been executed.
+
+- Section 4 trigger result received: among `students`, `point_transactions` and `classes`, the only user-defined trigger is `initialise_student_point_account_after_insert` on `students`, calling `initialise_student_point_account()`. No trigger exists on `point_transactions` or `classes`. The existing student account initialisation trigger is to remain unchanged. No duplicate period-score trigger was found.
