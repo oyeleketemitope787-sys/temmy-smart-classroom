@@ -422,7 +422,62 @@ END;
 $function$;
 
 -- ---------------------------------------------------------------------
--- 7. Save the current student's avatar selection
+-- 7. Return only the signed-in student's own current leadership role.
+-- The browser supplies a bearer session token, never a student ID.
+-- No other student's name, role or appointment history is returned.
+-- ---------------------------------------------------------------------
+CREATE FUNCTION public.get_student_my_leadership(
+    p_session_token text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'pg_catalog'
+AS $function$
+DECLARE
+    v_student_id uuid;
+    v_role jsonb;
+BEGIN
+    v_student_id :=
+        public._get_student_id_from_portal_session(p_session_token);
+
+    IF v_student_id IS NULL THEN
+        RETURN NULL;
+    END IF;
+
+    SELECT jsonb_build_object(
+        'role_key', appointment.role_key,
+        'title', appointment.role_title_snapshot,
+        'appointed_at', appointment.appointed_at,
+        'period_name', period.name
+    )
+    INTO v_role
+    FROM public.student_leadership_appointments AS appointment
+    JOIN public.class_academic_periods AS period
+      ON period.id = appointment.academic_period_id
+     AND period.class_id = appointment.class_id
+    JOIN public.students AS student
+      ON student.id = appointment.student_id
+     AND student.class_id = period.class_id
+    JOIN public.classes AS class_row
+      ON class_row.id = student.class_id
+     AND class_row.active = true
+    WHERE appointment.student_id = v_student_id
+      AND appointment.ended_at IS NULL
+      AND period.is_active IS TRUE
+      AND student.active IS TRUE
+    ORDER BY period.start_date DESC,
+             appointment.appointed_at DESC,
+             appointment.id DESC
+    LIMIT 1;
+
+    RETURN v_role;
+END;
+$function$;
+
+-- ---------------------------------------------------------------------
+-- 8. Save the current student's avatar selection
 -- ---------------------------------------------------------------------
 
 CREATE FUNCTION public.save_student_avatar_selection(
@@ -650,6 +705,10 @@ REVOKE ALL ON FUNCTION
     FROM PUBLIC, anon, authenticated, service_role;
 
 REVOKE ALL ON FUNCTION
+    public.get_student_my_leadership(text)
+    FROM PUBLIC, anon, authenticated, service_role;
+
+REVOKE ALL ON FUNCTION
     public.revoke_student_portal_session(text)
     FROM PUBLIC, anon, authenticated, service_role;
 
@@ -665,6 +724,10 @@ GRANT EXECUTE ON FUNCTION
 
 GRANT EXECUTE ON FUNCTION
     public.save_student_avatar_selection(text, uuid)
+    TO anon, authenticated;
+
+GRANT EXECUTE ON FUNCTION
+    public.get_student_my_leadership(text)
     TO anon, authenticated;
 
 GRANT EXECUTE ON FUNCTION
