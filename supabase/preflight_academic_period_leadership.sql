@@ -54,14 +54,20 @@ where n.nspname = 'public'
   and c.relname in ('point_transactions','students','classes')
 order by c.relname, t.tgname;
 
--- 5. Existing period/leadership objects (expected to be absent before migrations).
+-- 5. Check whether Supabase CLI migration history is present. This is only a
+-- metadata existence check; it does not imply that SQL manually run in the
+-- Dashboard SQL Editor was or was not executed.
+select to_regclass('supabase_migrations.schema_migrations')
+  as supabase_cli_migration_history_table;
+
+-- 6. Existing period/leadership objects (expected to be absent before migrations).
 select to_regclass('public.class_academic_periods') as class_academic_periods,
        to_regclass('public.class_period_student_aggregate_points') as period_points,
        to_regclass('public.class_period_point_events') as period_point_events,
        to_regclass('public.class_period_leadership_roles') as leadership_roles,
        to_regclass('public.student_leadership_appointments') as leadership_appointments;
 
--- 6. Existing RLS and policy posture for the ledger tables. Do not weaken existing
+-- 7. Existing RLS and policy posture for the ledger tables. Do not weaken existing
 -- policies or add browser-role table access as part of this feature.
 select c.relname as table_name,
        c.relrowsecurity as rls_enabled,
@@ -78,7 +84,7 @@ where n.nspname = 'public'
   )
 order by c.relname, p.polname;
 
--- 7. Confirm browser roles cannot mutate the transaction history directly.
+-- 8. Confirm browser roles cannot mutate the transaction history directly.
 -- Expected after the new migration: INSERT/UPDATE/DELETE are false for anon/authenticated.
 select
   has_table_privilege('anon', 'public.point_transactions', 'SELECT') as anon_can_select_history,
@@ -88,7 +94,7 @@ select
   has_table_privilege('authenticated', 'public.point_transactions', 'UPDATE') as authenticated_can_update_history,
   has_table_privilege('authenticated', 'public.point_transactions', 'DELETE') as authenticated_can_delete_history;
 
--- 8. Existing function grants for the points RPC.
+-- 9. Existing function grants for the points RPC.
 select p.oid::regprocedure as function_signature,
        r.rolname as grantee,
        has_function_privilege(r.rolname, p.oid, 'EXECUTE') as can_execute
