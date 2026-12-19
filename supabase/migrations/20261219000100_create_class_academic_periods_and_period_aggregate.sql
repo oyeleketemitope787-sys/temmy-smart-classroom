@@ -113,6 +113,13 @@ revoke all on table public.class_period_point_events
 revoke all on table public.class_period_audit_events
   from public, anon, authenticated;
 
+-- The teacher UI uses trusted SECURITY DEFINER RPCs for point awards, reversals,
+-- punctuality and marketplace operations. Keep browser roles read-only on the
+-- transaction history so a direct insert cannot bypass account/idempotency logic.
+-- SELECT permissions/policies are left unchanged.
+revoke insert, update, delete on table public.point_transactions
+  from public, anon, authenticated;
+
 -- Serialize active-period range checks by locking the parent class row.
 create or replace function public.guard_class_academic_period_overlap()
 returns trigger
