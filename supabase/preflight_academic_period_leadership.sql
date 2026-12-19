@@ -87,5 +87,5 @@ join pg_namespace n on n.oid = p.pronamespace
 cross join pg_roles r
 where n.nspname = 'public'
   and p.proname = 'record_student_point_transactions'
-  and r.rolname in ('anon','authenticated','public')
+  and r.rolname in ('anon','authenticated')
 order by r.rolname;
