@@ -175,7 +175,6 @@ as $function$
 declare
   v_class_id uuid;
   v_period_id uuid;
-  v_period_count bigint;
   v_delta bigint;
   v_original public.class_period_point_events%rowtype;
   v_inserted integer := 0;
@@ -261,42 +260,25 @@ begin
     return new;
   end if;
 
-  -- Match the parent-class-first lock order used by the points RPC and
-  -- period editor. This also serializes direct inserts against period changes.
-  perform 1
-  from public.classes as c
-  where c.id = v_class_id
-  for update;
-
-  if not found then
-    return new;
-  end if;
-
-  -- Academic period dates are calendar dates. Use the transaction's UTC date
-  -- explicitly so identical instants cannot be classified differently by session TZ.
-  select count(*)
-    into v_period_count
-  from public.class_academic_periods as p
-  where p.class_id = v_class_id
-    and p.is_active is true
-    and (new.created_at at time zone 'UTC')::date
-        between p.start_date and p.end_date;
-
-  if v_period_count = 0 then
-    return new;
-  end if;
-
-  if v_period_count > 1 then
-    raise exception 'More than one active academic period covers this transaction date.';
-  end if;
-
+  -- Lock only the matching period row. Points-award RPCs acquire the class
+  -- lock before the student lock, while the marketplace purchase RPC locks
+  -- the student before inserting its ledger row. Taking the class lock again
+  -- here would introduce a class/student lock cycle during concurrent awards
+  -- and purchases. The period-row share lock still serializes this event with
+  -- a teacher editing/deactivating the matching period (period edits lock the
+  -- class first, then update the period row).
   select p.id
     into v_period_id
   from public.class_academic_periods as p
   where p.class_id = v_class_id
     and p.is_active is true
     and (new.created_at at time zone 'UTC')::date
-        between p.start_date and p.end_date;
+        between p.start_date and p.end_date
+  for share;
+
+  if not found then
+    return new;
+  end if;
 
   v_delta := new.points::bigint;
 
