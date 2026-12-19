@@ -574,12 +574,12 @@ begin
     select
       candidates.*,
       row_number() over (
-        order by aggregate_points desc,
-                 first_period_award_at asc nulls last,
-                 first_period_award_transaction_id asc nulls last,
-                 first_name asc,
-                 last_name asc nulls last,
-                 student_id asc
+        order by candidates.aggregate_points desc,
+                 candidates.first_period_award_at asc nulls last,
+                 candidates.first_period_award_transaction_id asc nulls last,
+                 candidates.first_name asc,
+                 candidates.last_name asc nulls last,
+                 candidates.student_id asc
       ) as period_rank
     from candidates
   )
