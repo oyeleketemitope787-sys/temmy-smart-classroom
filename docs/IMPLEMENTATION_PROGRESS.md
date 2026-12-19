@@ -949,3 +949,12 @@ Additional metadata is still required before deciding whether to revoke authenti
 - Added the RPC to TEST preflight/postflight and added browser acceptance tests for all four roles, non-appointed students, replacement/ended appointments, cross-student privacy and separation from Math Champion.
 - Frontend static validation passed: all five inline scripts parse. No direct browser table access or student-ID parameter is introduced.
 - The database migration remains in `supabase/review-drafts/`; it has not been executed. The Student Avatar Library/portal-session preflight remains the next database action before explicit TEST migration approval. Production is untouched.
+
+## 2026-12-20 — Diagnostic of existing avatar installation and targeted personal-leadership RPC
+
+- Read-only TEST diagnostic confirmed `avatar_library`, `student_avatar_selections` and `student_portal_sessions` already exist with postgres ownership and RLS enabled.
+- Existing catalogue is fully seeded: 12 rows, 12 active, exactly one active default. Two student avatar selections already exist; preserve them.
+- Existing student portal session helper, avatar login, avatar read/save and logout RPCs are present. The session table retains its fixed 12-hour expiry constraint. Direct browser/service_role table access on the inspected avatar/session tables is false.
+- The diagnostic did not find `get_student_my_leadership(text)`. Therefore the all-in-one avatar/session migration and catalogue seed must not be run on this existing database.
+- Prepared narrow additive SQL candidate `supabase/review-drafts/20261220000400_add_student_personal_leadership_rpc.sql`. It validates dependencies, fails on an existing function, derives identity only through the existing verified session helper, returns only the caller's own role key/title for an active appointment and period, and grants EXECUTE only to anon/authenticated portal clients.
+- No database write was performed. Next: run this targeted patch in TEST only after confirming the preflight output and target project; then run the read-only postflight and browser tests for all four role types, non-appointed students and cross-student privacy. No Production changes.
