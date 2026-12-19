@@ -78,3 +78,10 @@ Run with disposable TEST students and record all transaction IDs.
 ## Release boundary
 
 A successful migration application is not production approval. Keep all implementation and behavioural testing inside the separately named TEST project. No deployment to production is authorized by this plan.
+
+
+## Additional implementation safeguards — 2026-12-19
+
+- Before the period trigger is enabled, verify that browser roles cannot directly INSERT/UPDATE/DELETE `point_transactions`; the migration revokes those privileges and preserves SELECT history reads. All visible teacher point mutations in both repositories were inspected and use RPC calls.
+- Confirm deployed points-writing functions execute as trusted SECURITY DEFINER owners so their inserts continue to work after browser table-write privileges are revoked.
+- Confirm class-first lock ordering across points, period editing and leadership appointment operations, and run concurrent overlap/appointment tests in TEST.
