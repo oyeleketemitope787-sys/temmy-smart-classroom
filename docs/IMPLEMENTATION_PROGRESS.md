@@ -878,3 +878,16 @@ Read-only results received from the user's Supabase SQL Editor session for the d
 - A prior result for Section 9 confirmed `record_student_point_transactions(uuid,uuid,jsonb)` can execute for `authenticated` and cannot execute for `anon`.
 
 Still outstanding before migration approval: Section 3 full deployed function definitions; Section 4 existing user-defined trigger inventory; foreign-key/constraint and policy expression review; post-migration privilege and regression tests. No migration has been executed.
+
+### Academic-period TEST preflight — Section 3 functions received 2026-12-19
+
+The user supplied live `pg_get_functiondef` output for all four point-writing operations in TEST:
+
+- `record_student_point_transactions(uuid,uuid,jsonb)`: SECURITY DEFINER, empty search_path; requires authenticated teacher identity; validates entries and reversal metadata; uses request idempotency; verifies active teacher-owned class and active students; locks original transactions and accounts; performs ledger inserts and global Aggregate/Spendable updates in one transaction.
+- `purchase_marketplace_reward(uuid,uuid,uuid[])`: SECURITY DEFINER, empty search_path; uses teacher-scoped request idempotency, verifies reward/class/student ownership and active state, locks student accounts, checks Spendable affordability, inserts marketplace transaction/purchase linkage and deducts Spendable only.
+- `refund_marketplace_purchase(uuid,uuid)`: SECURITY DEFINER, empty search_path; validates purchase ownership and exact original marketplace transaction, prevents duplicate reversal, locks the student account, inserts an `undo` transaction linked to the original marketplace transaction and restores Spendable only.
+- `record_student_punctuality(uuid,uuid[],text,integer,date)`: SECURITY DEFINER, empty search_path; locks the teacher-owned class and active students, writes punctuality records/adjustments and invokes `record_student_point_transactions` inside the same transaction.
+
+These bodies support retaining the existing RPCs unchanged. The period trigger returns without a score change for marketplace purchases and marketplace refunds because purchases have no period allocation to reverse. Positive/activity-score records and undo of an existing period allocation are handled by the new period event ledger.
+
+Additional metadata is still required before deciding whether to revoke authenticated direct INSERT safely: confirm the actual owner of all four SECURITY DEFINER functions and the table privileges of each owner. Section 4 trigger inventory is also outstanding. No SQL has been executed.
