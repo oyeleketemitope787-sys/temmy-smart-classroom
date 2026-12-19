@@ -58,6 +58,9 @@ Run with disposable TEST students and record all transaction IDs.
 - Each period starts with the four stable roles: Captain, Disciplinary Prefect, Sanitary Prefect 1, Sanitary Prefect 2.
 - A teacher can rename a role title with a required audit reason; stable role key and earlier title snapshots remain unchanged.
 - Teacher can appoint a student only within their own class and period.
+- The appointment candidate picker displays each eligible student's period rank and Period Aggregate Points, ordered highest-first; Spendable Points must not affect candidate order.
+- Equal Period Aggregate totals are ordered by earliest qualifying positive award timestamp, then transaction ID and stable student-name/ID fallbacks.
+- The teacher confirms each appointment; the ranking informs the decision but does not silently or automatically assign a leadership role.
 - A student cannot hold two active roles in one class-period.
 - Each role can have at most one active holder.
 - Appointing a successor ends the previous holder's appointment and creates the new appointment atomically; only that role's crown moves.
