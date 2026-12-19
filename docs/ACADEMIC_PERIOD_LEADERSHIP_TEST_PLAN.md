@@ -3,7 +3,7 @@
 **Target:** Supabase project `temmy-smart-classroom-test`, ref `askhdgmjqezvwavfhqzj` only.  
 **Code branch:** `cloud-test`.  
 **Production:** The separate `temmy-smart-classroom` project is paused and must remain untouched.  
-**Status:** SQL migrations are repository review drafts only. They have not been executed by this change.
+**TEST execution status (2026-12-20):** Both migrations have been manually applied to project temmy-smart-classroom-test / askhdgmjqezvwavfhqzj. Migration 1 and Migration 2 completed successfully after the documented corrections. The separate paused Production project remains untouched.
 
 ## Before any SQL execution
 
@@ -99,3 +99,55 @@ The TEST database has returned the following read-only results:
 - Final function-owner check passed: all four deployed points-writing functions are owned by `postgres`, SECURITY DEFINER with empty search_path, have owner INSERT privilege on `point_transactions`, are executable by `authenticated`, and are not executable by `anon`.
 - Section 4 trigger inventory passed: the only inspected trigger is `initialise_student_point_account_after_insert` on `students`; no existing `point_transactions` or `classes` trigger was found.
 - Lock-order improvement applied to migration 1: the period-scoring trigger now locks only the matching academic-period row `FOR SHARE`, rather than taking a second class-row lock after the student lock. This avoids a class/student lock cycle with the existing marketplace purchase RPC. Period edit/save remains class-first, then period-row update.
+
+
+## Live TEST execution evidence — 2026-12-20
+
+### Migration 1 — Academic periods and period Aggregate Points
+
+- Migration 1 applied successfully in TEST. All eight postflight checks passed: required objects, RLS, direct table privileges, triggers, new RPC security, point_transactions privileges, existing trusted writer ownership/grants, and the existing student point-account initializer.
+- The QA period was created and retrieved through the teacher RPC. An overlapping active period attempt was rejected; the final QA class contains only the intended original period.
+- Positive award: +10 created exactly one period event and updated global and period Aggregate Points.
+- Ordinary negative behaviour deduction: -3 reduced Spendable Points only; Aggregate Points and the period ledger did not decrease.
+- Activity-score changes: +4 and -2 updated global and period Aggregate Points by their signed values.
+- Marketplace purchase and refund: the -1 purchase and +1 linked refund affected Spendable Points only; both left Aggregate Points and period event count unchanged.
+- Positive award undo: the exact +10 allocation was reversed once, with a -10 period event.
+- Post-closure undo: an award made while the period was active was reversed after the period was deactivated; the original period decreased by 5 and stayed inactive.
+- Idempotent retry: retrying the original request ID returned the saved RPC result and created no duplicate transaction or event.
+- Point-correction leadership check: +1 then -1 activity-score correction returned QA balances to baseline; Q A remained Class Captain and all four leadership appointments remained active.
+- Final reconciliation: both QA periods had zero stored-score/event-ledger mismatches (closed period 3/3; active leadership period 0/0).
+
+### Scope clarification
+
+Student transfer is not a Temmy Smart Classroom requirement. Do not implement a transfer workflow or include student-transfer attribution as a release blocker for this product. Student transfer belongs to the separate Temmy Learning Hub scope.
+
+### Migration 2 — Leadership
+
+- Initial SQL attempt failed on a reserved CURRENT_ROLE alias and rolled back completely. The alias was renamed to active_leadership_role; the corrected migration then applied successfully.
+- Four role rows were verified for an existing period and automatically seeded for a newly created active period.
+- RLS and direct browser-role permissions passed for both leadership tables.
+- All four teacher RPCs passed ownership/security checks: postgres owner, SECURITY DEFINER, empty search_path, authenticated execute, anon execute denied.
+- Automatic role-seeding trigger was verified.
+- The summary RPC initially exposed an ambiguous output-column reference in the period-score function. A narrow TEST hotfix qualified the ranking columns as candidates.*; the updated base Migration 1 was also corrected for future fresh installations. The summary RPC then returned the expected roles, students and audit records.
+- Teacher role-title edit passed; the old and new title were preserved in the audit log.
+- Four students were appointed to four separate positions. The summary showed one active holder per role.
+- Ending an appointment preserved its historical row and reason. Replacing the Captain ended the previous appointment and created the successor atomically; exactly one active Captain remained.
+- The QA leadership arrangement was restored to Q A / QA Student 2 / QA Student 3 / QA Student 4. Historical replacement and ending records remained visible.
+- A subsequent point correction did not remove any leadership appointment.
+
+### Frontend implementation status
+
+- Added js/academic-periods.js and an Academic Periods & Leadership teacher tab to index.html on cloud-test.
+- The UI uses the authenticated teacher RPCs for period listing/saving, summary retrieval, role title changes, appointments and appointment endings. It does not directly query or modify the protected period, score, event, role or appointment tables.
+- Static JavaScript syntax validation passed.
+- The new UI has not yet been browser-tested or deployed to the separate TEST frontend site. This remains an integration/preview step before production readiness.
+- The existing TEST feature test was executed using direct SQL Editor RPC calls; it is not a substitute for end-to-end browser testing.
+
+### Remaining release-readiness checks
+
+- Browser-test the new teacher interface on the TEST frontend and verify class/period switching, create/edit/close period, score ranking, title edit, appointment, replacement, end appointment and audit history.
+- Run regression checks against existing login/access-code, classes/students, awards/undo, activity scoring, punctuality, marketplace purchase/refund, history, reports and student portal.
+- Validate the UTC-date period boundary rule against the intended school calendar/timezone policy before Production. Migration 1 currently uses the transaction UTC date.
+- Run a focused authorization test with a second teacher account to prove cross-teacher read/write attempts are rejected by the RPCs.
+- Reconcile the final applied TEST SQL and the corrected migration files into a clean, ordered Production migration plan. The standalone score-RPC hotfix is for databases already running the earlier Migration 1 definition; a fresh Production installation should use the corrected base Migration 1 rather than redundantly applying both.
+- Production remains paused and untouched. These TEST results do not authorize deployment or release.
