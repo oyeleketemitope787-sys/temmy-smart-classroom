@@ -85,6 +85,10 @@ CREATE TABLE public.student_classroom_rule_acknowledgements (
     PRIMARY KEY (student_id, class_id)
 );
 
+-- Supports class-scoped review and efficient ON DELETE CASCADE when a class is removed.
+CREATE INDEX student_classroom_rule_acknowledgements_class_idx
+    ON public.student_classroom_rule_acknowledgements (class_id, student_id);
+
 ALTER TABLE public.classroom_rules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.student_classroom_rule_acknowledgements ENABLE ROW LEVEL SECURITY;
 
