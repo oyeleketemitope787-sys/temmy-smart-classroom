@@ -958,3 +958,15 @@ Additional metadata is still required before deciding whether to revoke authenti
 - The diagnostic did not find `get_student_my_leadership(text)`. Therefore the all-in-one avatar/session migration and catalogue seed must not be run on this existing database.
 - Prepared narrow additive SQL candidate `supabase/review-drafts/20261220000400_add_student_personal_leadership_rpc.sql`. It validates dependencies, fails on an existing function, derives identity only through the existing verified session helper, returns only the caller's own role key/title for an active appointment and period, and grants EXECUTE only to anon/authenticated portal clients.
 - No database write was performed. Next: run this targeted patch in TEST only after confirming the preflight output and target project; then run the read-only postflight and browser tests for all four role types, non-appointed students and cross-student privacy. No Production changes.
+
+## 2026-12-20 — Classroom Rules final feature preparation
+
+- User approved only the supplied eight-rule general classroom card. Separate Mathematics classroom rule sets are explicitly out of scope.
+- Approved rule headings/descriptions and sequence are retained: Be Kind and Respectful; Listen Carefully; Be Prepared; Participate Actively; Think Positively; Keep Our Classroom Clean; Work Cooperatively; Do Your Best.
+- Both portals use the same per-class rules. Teachers can edit each rule's title and description, while the eight rule identities, order and emoji icons remain fixed.
+- Added the Classroom Rules teacher workspace/navigation and a class-specific Edit Rules modal to the TEST Pages branch `feature/student-avatar-library`.
+- Added the personal Student Portal Classroom Rules card; the student RPC call passes only the current session token. The backend derives the student and class server-side and never accepts a client-supplied student/class identifier.
+- Added motto: “There's no smart classroom without smart rules.” The approved support line and “Good Choices, Bright Futures!” footer are included.
+- Prepared TEST-only review SQL `supabase/review-drafts/20261220000500_classroom_rules.sql`, read-only preflight/postflight scripts and the test plan. The table is class-linked with ON DELETE CASCADE, RLS enabled, no direct browser table privileges, an eight-rule default seed for existing/new classes, and teacher/student scoped SECURITY DEFINER RPCs.
+- Frontend code is committed; all five inline scripts pass syntax parsing. GitHub Pages build was triggered and remains subject to completion check.
+- Database SQL has not been executed. Next: verify Pages build, run the read-only TEST preflight, review its results, then obtain explicit approval before applying only the Classroom Rules patch in TEST. Production remains untouched.
