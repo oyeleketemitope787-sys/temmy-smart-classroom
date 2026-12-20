@@ -970,3 +970,15 @@ Additional metadata is still required before deciding whether to revoke authenti
 - Prepared TEST-only review SQL `supabase/review-drafts/20261220000500_classroom_rules.sql`, read-only preflight/postflight scripts and the test plan. The table is class-linked with ON DELETE CASCADE, RLS enabled, no direct browser table privileges, an eight-rule default seed for existing/new classes, and teacher/student scoped SECURITY DEFINER RPCs.
 - Frontend code is committed; all five inline scripts pass syntax parsing. GitHub Pages build was triggered and remains subject to completion check.
 - Database SQL has not been executed. Next: verify Pages build, run the read-only TEST preflight, review its results, then obtain explicit approval before applying only the Classroom Rules patch in TEST. Production remains untouched.
+
+## 2026-12-20 — Classroom Rules display frequency approved
+
+- User chose **First student login and teacher reminders**.
+- Teacher experience: after each successful teacher login, show a full-page Classroom Rules landing experience before the regular workspace. Teacher can Skip for now or Remind Students; reminder targets one selected class. The Edit Rules workspace remains accessible later.
+- Student experience: show the full-page rules on the first successful Student Portal login for that class, then only after a teacher reminder. Student selects I Understand — Continue.
+- Teacher reminders are class-specific and shown on the student's next Student Portal entry; no real-time push delivery is in scope.
+- Rules page remains accessible from the student dashboard at all times.
+- The minimum persistence needed to support this frequency is now in scope: rules_revision and reminder_revision per class, plus each student's acknowledged revisions/timestamp per class. This is not a compliance report, behaviour score, points penalty or disciplinary record.
+- Editing rule wording increments rules_revision but does not itself force a student prompt; teacher can choose Remind Students when appropriate.
+- Retain the presentation message “Teacher Cares & Wants The Best for YOU” as well as “There's no smart classroom without smart rules.”
+- This is a design approval only. The existing SQL candidate and frontend page-level implementation do not yet implement the full landing/reminder/acknowledgement workflow and must be revised before execution/release. No database migration has been run for Classroom Rules. Production remains untouched.
