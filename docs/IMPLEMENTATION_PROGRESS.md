@@ -982,3 +982,15 @@ Additional metadata is still required before deciding whether to revoke authenti
 - Editing rule wording increments rules_revision but does not itself force a student prompt; teacher can choose Remind Students when appropriate.
 - Retain the presentation message “Teacher Cares & Wants The Best for YOU” as well as “There's no smart classroom without smart rules.”
 - This is a design approval only. The existing SQL candidate and frontend page-level implementation do not yet implement the full landing/reminder/acknowledgement workflow and must be revised before execution/release. No database migration has been run for Classroom Rules. Production remains untouched.
+
+## 2026-12-20 — First-login/reminder workflow implementation prepared
+
+- Revised the Classroom Rules SQL candidate to include `rules_revision` and `reminder_revision` on each class rules row.
+- Added private per-student/per-class acknowledgement state containing acknowledged rules revision, reminder revision and timestamp. The acknowledgement table has RLS enabled, no browser policies and no direct anon/authenticated/service_role table privileges; it cascades on class or student deletion.
+- Added teacher RPC `teacher_remind_classroom_rules(uuid)`. It verifies active class ownership, increments only that class's reminder revision and returns only the active class student count.
+- Updated `get_student_classroom_rules(text)` to derive the student/class through the verified portal session and return only that class's eight rules, revisions and a boolean indicating whether the first-login/reminder landing is due.
+- Added `acknowledge_student_classroom_rules(text,bigint,bigint)`. It accepts a session token and the revisions actually displayed, not a student ID or class ID. It stores minimal acknowledgement state and prevents a reminder created after the student loaded the page from being incorrectly marked as seen.
+- Updated preflight/postflight scripts and the acceptance plan for both tables, revisions, five portal RPCs, class-specific reminders and first-login-only acknowledgement.
+- TEST frontend changes committed to `feature/student-avatar-library`: teacher full-page login landing with Skip for now / Remind Students, class picker, landing reminder plus workspace reminder action; student full-page first-login/reminder landing with I Understand — Continue, and persistent View Classroom Rules access from the dashboard. Student reminders are delivered on the next Student Portal login, not by interrupting an open session.
+- Student state and acknowledgement calls are token-bound. Teacher calls verify auth-session ownership server-side through the RPCs. Existing avatar and leadership behaviour is unchanged.
+- Static frontend JavaScript syntax checks currently pass for all five inline scripts. The TEST database migration is not executed; the GitHub Pages build and browser tests remain pending. Production is untouched.
