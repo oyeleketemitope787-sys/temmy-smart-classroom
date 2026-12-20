@@ -1005,5 +1005,6 @@ Additional metadata is still required before deciding whether to revoke authenti
 - Teacher reminder requests are guarded against duplicate clicks while the RPC is in flight.
 - Both desktop and mobile layouts have responsive two-column/single-column rule cards, high-contrast navy/gold header and bold typography. The teacher-care slogan is present in teacher and student landing/card views.
 - All five inline JavaScript blocks pass JavaScript syntax parsing in the current TEST branch.
+- Static review of the SQL candidate passed structural checks: two tables, five scoped RPCs, RLS/no direct table grants, session-token-bound student identity, fixed rule order, revision semantics, class/student cascade deletion and read-only preflight/postflight. This is source inspection only, not a live PostgreSQL execution.
 - GitHub Pages build and deployment completed successfully for TEST frontend commit `6d746733ac25add6f34d26eb723f3f7b5844973e` on `feature/student-avatar-library` (run `50561854667`). The page is deployed to the dedicated TEST GitHub Pages site; browser-level sign-in and interaction verification is still pending until the TEST database patch is applied.
 - The TEST SQL migration remains an unexecuted review candidate until the read-only preflight output is checked. Production is untouched.
