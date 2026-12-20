@@ -42,6 +42,10 @@ BEGIN
 END;
 $preflight$;
 
+-- DESIGN REVISION REQUIRED BEFORE EXECUTION:
+-- Add rules_revision/reminder_revision and a minimal student-per-class
+-- acknowledgement table/RPCs to support first-login and teacher reminders.
+-- This draft is intentionally not ready to execute.
 CREATE TABLE public.classroom_rules (
     class_id uuid PRIMARY KEY
         REFERENCES public.classes(id) ON DELETE CASCADE,
