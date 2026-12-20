@@ -994,3 +994,16 @@ Additional metadata is still required before deciding whether to revoke authenti
 - TEST frontend changes committed to `feature/student-avatar-library`: teacher full-page login landing with Skip for now / Remind Students, class picker, landing reminder plus workspace reminder action; student full-page first-login/reminder landing with I Understand — Continue, and persistent View Classroom Rules access from the dashboard. Student reminders are delivered on the next Student Portal login, not by interrupting an open session.
 - Student state and acknowledgement calls are token-bound. Teacher calls verify auth-session ownership server-side through the RPCs. Existing avatar and leadership behaviour is unchanged.
 - Static frontend JavaScript syntax checks currently pass for all five inline scripts. The TEST database migration is not executed; the GitHub Pages build and browser tests remain pending. Production is untouched.
+
+## Final implementation verification notes — 2026-12-20
+
+- The teacher rules landing is started immediately after the primary teacher class workspace render, before slower optional group/activity/marketplace loads complete.
+- Teacher Skip/Remind dismissal is kept in per-tab sessionStorage for that authenticated teacher ID; it survives page refresh within that tab, and is cleared at sign-out or auth identity change so a new login sees the landing again.
+- The student rules loading gate opens the full-page layer while the session-bound RPC resolves, preventing a brief dashboard flash before the first-login/reminder decision.
+- Student rules are loaded before avatar and leadership panels so the required landing is shown promptly. If the RPC fails, the student layer closes and the dashboard shows a retry state rather than trapping the student.
+- The persistent student View Classroom Rules action is view-only and does not create/alter acknowledgement state.
+- Teacher reminder requests are guarded against duplicate clicks while the RPC is in flight.
+- Both desktop and mobile layouts have responsive two-column/single-column rule cards, high-contrast navy/gold header and bold typography. The teacher-care slogan is present in teacher and student landing/card views.
+- All five inline JavaScript blocks pass JavaScript syntax parsing in the current TEST branch.
+- Current TEST Pages build is triggered for the latest frontend commit; the build is still running at the time of this note. Browser-level verification is still pending.
+- The TEST SQL migration remains an unexecuted review candidate until the read-only preflight output is checked. Production is untouched.
