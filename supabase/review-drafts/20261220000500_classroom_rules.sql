@@ -1,8 +1,15 @@
--- Temmy Smart Classroom — Classroom Rules (TEST only)
--- Implements the approved eight general classroom rules in both portals.
--- Each class has its own editable wording; the order and rule IDs stay fixed.
--- Deleting a class deletes its classroom_rules row through ON DELETE CASCADE.
--- No points, leadership appointments, student credentials or other features change.
+-- Temmy Smart Classroom — Classroom Rules with first-login and teacher reminders
+-- TEST ONLY. Target: temmy-smart-classroom-test / askhdgmjqezvwavfhqzj.
+-- Do not run in Production.
+--
+-- Approved behaviour:
+-- * Teacher: full-page rules landing after each successful login; Skip for now
+--   or Remind Students for one selected class.
+-- * Student: full-page rules on first portal entry and after a teacher reminder;
+--   student selects I Understand — Continue.
+-- * Student acknowledgement state is private and only supports this display flow.
+-- * Rules remain available from the student dashboard.
+-- * No points, disciplinary actions, acknowledgement reports or push/email/SMS.
 
 BEGIN;
 
@@ -19,16 +26,20 @@ BEGIN
         RAISE EXCEPTION 'Required private student session validation helper is missing.';
     END IF;
 
-    IF to_regclass('public.classroom_rules') IS NOT NULL THEN
-        RAISE EXCEPTION 'public.classroom_rules already exists. Inspect it before applying this patch.';
+    IF to_regclass('public.classroom_rules') IS NOT NULL
+       OR to_regclass('public.student_classroom_rule_acknowledgements') IS NOT NULL
+    THEN
+        RAISE EXCEPTION 'A Classroom Rules table already exists. Inspect it before applying this migration.';
     END IF;
 
     IF to_regprocedure('public.teacher_get_classroom_rules(uuid)') IS NOT NULL
        OR to_regprocedure('public.teacher_save_classroom_rules(uuid,jsonb)') IS NOT NULL
+       OR to_regprocedure('public.teacher_remind_classroom_rules(uuid)') IS NOT NULL
        OR to_regprocedure('public.get_student_classroom_rules(text)') IS NOT NULL
+       OR to_regprocedure('public.acknowledge_student_classroom_rules(text,bigint,bigint)') IS NOT NULL
        OR to_regprocedure('public.seed_default_classroom_rules()') IS NOT NULL
     THEN
-        RAISE EXCEPTION 'A Classroom Rules function already exists. Inspect it before applying this patch.';
+        RAISE EXCEPTION 'A Classroom Rules function already exists. Inspect it before applying this migration.';
     END IF;
 
     IF EXISTS (
@@ -37,19 +48,19 @@ BEGIN
         WHERE tgname = 'classes_seed_default_classroom_rules'
           AND NOT tgisinternal
     ) THEN
-        RAISE EXCEPTION 'Trigger classes_seed_default_classroom_rules already exists. Inspect it before applying this patch.';
+        RAISE EXCEPTION 'Trigger classes_seed_default_classroom_rules already exists. Inspect it before applying this migration.';
     END IF;
 END;
 $preflight$;
 
--- DESIGN REVISION REQUIRED BEFORE EXECUTION:
--- Add rules_revision/reminder_revision and a minimal student-per-class
--- acknowledgement table/RPCs to support first-login and teacher reminders.
--- This draft is intentionally not ready to execute.
 CREATE TABLE public.classroom_rules (
     class_id uuid PRIMARY KEY
         REFERENCES public.classes(id) ON DELETE CASCADE,
     rules jsonb NOT NULL,
+    rules_revision bigint NOT NULL DEFAULT 1
+        CHECK (rules_revision >= 1),
+    reminder_revision bigint NOT NULL DEFAULT 0
+        CHECK (reminder_revision >= 0),
     updated_at timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT classroom_rules_eight_items_check
       CHECK (
@@ -61,9 +72,25 @@ CREATE TABLE public.classroom_rules (
       )
 );
 
+CREATE TABLE public.student_classroom_rule_acknowledgements (
+    student_id uuid NOT NULL
+        REFERENCES public.students(id) ON DELETE CASCADE,
+    class_id uuid NOT NULL
+        REFERENCES public.classes(id) ON DELETE CASCADE,
+    acknowledged_rules_revision bigint NOT NULL DEFAULT 0
+        CHECK (acknowledged_rules_revision >= 0),
+    acknowledged_reminder_revision bigint NOT NULL DEFAULT 0
+        CHECK (acknowledged_reminder_revision >= 0),
+    acknowledged_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (student_id, class_id)
+);
+
 ALTER TABLE public.classroom_rules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.student_classroom_rule_acknowledgements ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON TABLE public.classroom_rules
+    FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE public.student_classroom_rule_acknowledgements
     FROM PUBLIC, anon, authenticated, service_role;
 
 CREATE FUNCTION public.seed_default_classroom_rules()
@@ -74,12 +101,8 @@ SET search_path TO 'pg_catalog'
 AS $function$
 BEGIN
     INSERT INTO public.classroom_rules (class_id, rules)
-    VALUES (
-        NEW.id,
-        '[{"id":"be-kind-and-respectful","title":"Be Kind and Respectful","description":"Treat everyone with kindness. Use polite words and good manners."},{"id":"listen-carefully","title":"Listen Carefully","description":"Give your full attention when the teacher or a classmate is speaking."},{"id":"be-prepared","title":"Be Prepared","description":"Come to class on time with your books, materials and a positive attitude."},{"id":"participate-actively","title":"Participate Actively","description":"Ask questions, share your ideas and do your best."},{"id":"think-positively","title":"Think Positively","description":"Mistakes are part of learning. Keep trying and never give up."},{"id":"keep-classroom-clean","title":"Keep Our Classroom Clean","description":"Take care of our classroom and use materials responsibly."},{"id":"work-cooperatively","title":"Work Cooperatively","description":"Be a good teammate. Support and encourage your classmates."},{"id":"do-your-best","title":"Do Your Best","description":"Set goals, stay focused and always strive to improve."}]'::jsonb
-    )
+    VALUES (NEW.id, '[{"id":"be-kind-and-respectful","title":"Be Kind and Respectful","description":"Treat everyone with kindness. Use polite words and good manners."},{"id":"listen-carefully","title":"Listen Carefully","description":"Give your full attention when the teacher or a classmate is speaking."},{"id":"be-prepared","title":"Be Prepared","description":"Come to class on time with your books, materials and a positive attitude."},{"id":"participate-actively","title":"Participate Actively","description":"Ask questions, share your ideas and do your best."},{"id":"think-positively","title":"Think Positively","description":"Mistakes are part of learning. Keep trying and never give up."},{"id":"keep-classroom-clean","title":"Keep Our Classroom Clean","description":"Take care of our classroom and use materials responsibly."},{"id":"work-cooperatively","title":"Work Cooperatively","description":"Be a good teammate. Support and encourage your classmates."},{"id":"do-your-best","title":"Do Your Best","description":"Set goals, stay focused and always strive to improve."}]'::jsonb)
     ON CONFLICT (class_id) DO NOTHING;
-
     RETURN NEW;
 END;
 $function$;
@@ -92,7 +115,7 @@ AFTER INSERT ON public.classes
 FOR EACH ROW
 EXECUTE FUNCTION public.seed_default_classroom_rules();
 
--- Populate the approved rules for existing classes without overwriting any row.
+-- Seed existing classes without overwriting any existing rules or revisions.
 INSERT INTO public.classroom_rules (class_id, rules)
 SELECT c.id, '[{"id":"be-kind-and-respectful","title":"Be Kind and Respectful","description":"Treat everyone with kindness. Use polite words and good manners."},{"id":"listen-carefully","title":"Listen Carefully","description":"Give your full attention when the teacher or a classmate is speaking."},{"id":"be-prepared","title":"Be Prepared","description":"Come to class on time with your books, materials and a positive attitude."},{"id":"participate-actively","title":"Participate Actively","description":"Ask questions, share your ideas and do your best."},{"id":"think-positively","title":"Think Positively","description":"Mistakes are part of learning. Keep trying and never give up."},{"id":"keep-classroom-clean","title":"Keep Our Classroom Clean","description":"Take care of our classroom and use materials responsibly."},{"id":"work-cooperatively","title":"Work Cooperatively","description":"Be a good teammate. Support and encourage your classmates."},{"id":"do-your-best","title":"Do Your Best","description":"Set goals, stay focused and always strive to improve."}]'::jsonb
 FROM public.classes AS c
@@ -122,6 +145,8 @@ BEGIN
     SELECT jsonb_build_object(
         'class_id', c.id,
         'rules', r.rules,
+        'rules_revision', r.rules_revision,
+        'reminder_revision', r.reminder_revision,
         'updated_at', r.updated_at
     )
     INTO v_result
@@ -226,13 +251,69 @@ BEGIN
     FROM jsonb_array_elements(p_rules)
          WITH ORDINALITY AS item(value, ordinality);
 
-    INSERT INTO public.classroom_rules (class_id, rules, updated_at)
-    VALUES (p_class_id, v_rules, pg_catalog.clock_timestamp())
-    ON CONFLICT (class_id) DO UPDATE
-      SET rules = EXCLUDED.rules,
-          updated_at = EXCLUDED.updated_at;
+    UPDATE public.classroom_rules
+    SET rules = v_rules,
+        rules_revision = rules_revision + 1,
+        updated_at = pg_catalog.clock_timestamp()
+    WHERE class_id = p_class_id
+      AND rules IS DISTINCT FROM v_rules;
 
     RETURN true;
+END;
+$function$;
+
+CREATE FUNCTION public.teacher_remind_classroom_rules(
+    p_class_id uuid
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path TO 'pg_catalog'
+AS $function$
+DECLARE
+    v_teacher_id uuid := auth.uid();
+    v_reminder_revision bigint;
+    v_student_count integer;
+BEGIN
+    IF v_teacher_id IS NULL THEN
+        RAISE EXCEPTION 'Teacher authentication is required.';
+    END IF;
+
+    IF p_class_id IS NULL THEN
+        RAISE EXCEPTION 'A class is required.';
+    END IF;
+
+    PERFORM 1
+    FROM public.classes AS c
+    WHERE c.id = p_class_id
+      AND c.teacher_id = v_teacher_id
+      AND c.active IS TRUE
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'The selected active class does not belong to this teacher.';
+    END IF;
+
+    UPDATE public.classroom_rules
+    SET reminder_revision = reminder_revision + 1
+    WHERE class_id = p_class_id
+    RETURNING reminder_revision INTO v_reminder_revision;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Classroom Rules have not been created for this class.';
+    END IF;
+
+    SELECT count(*)::integer
+    INTO v_student_count
+    FROM public.students AS s
+    WHERE s.class_id = p_class_id
+      AND s.active IS TRUE;
+
+    RETURN jsonb_build_object(
+        'reminder_revision', v_reminder_revision,
+        'active_student_count', v_student_count
+    );
 END;
 $function$;
 
@@ -247,7 +328,7 @@ SET search_path TO 'pg_catalog'
 AS $function$
 DECLARE
     v_student_id uuid;
-    v_rules jsonb;
+    v_result jsonb;
 BEGIN
     v_student_id :=
         public._get_student_id_from_portal_session(p_session_token);
@@ -256,8 +337,64 @@ BEGIN
         RETURN NULL;
     END IF;
 
-    SELECT jsonb_build_object('rules', r.rules)
-    INTO v_rules
+    SELECT jsonb_build_object(
+        'rules', r.rules,
+        'rules_revision', r.rules_revision,
+        'reminder_revision', r.reminder_revision,
+        'needs_landing', (
+            acknowledgement.student_id IS NULL
+            OR acknowledgement.acknowledged_reminder_revision < r.reminder_revision
+        )
+    )
+    INTO v_result
+    FROM public.students AS s
+    JOIN public.classes AS c
+      ON c.id = s.class_id
+     AND c.active IS TRUE
+    JOIN public.classroom_rules AS r
+      ON r.class_id = c.id
+    LEFT JOIN public.student_classroom_rule_acknowledgements AS acknowledgement
+      ON acknowledgement.student_id = s.id
+     AND acknowledgement.class_id = c.id
+    WHERE s.id = v_student_id
+      AND s.active IS TRUE;
+
+    RETURN v_result;
+END;
+$function$;
+
+CREATE FUNCTION public.acknowledge_student_classroom_rules(
+    p_session_token text,
+    p_seen_rules_revision bigint,
+    p_seen_reminder_revision bigint
+)
+RETURNS boolean
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path TO 'pg_catalog'
+AS $function$
+DECLARE
+    v_student_id uuid;
+    v_class_id uuid;
+    v_rules_revision bigint;
+    v_reminder_revision bigint;
+BEGIN
+    v_student_id :=
+        public._get_student_id_from_portal_session(p_session_token);
+
+    IF v_student_id IS NULL THEN
+        RETURN false;
+    END IF;
+
+    IF p_seen_rules_revision IS NULL OR p_seen_rules_revision < 1
+       OR p_seen_reminder_revision IS NULL OR p_seen_reminder_revision < 0
+    THEN
+        RAISE EXCEPTION 'The displayed classroom rule revisions are invalid.';
+    END IF;
+
+    SELECT c.id, r.rules_revision, r.reminder_revision
+    INTO v_class_id, v_rules_revision, v_reminder_revision
     FROM public.students AS s
     JOIN public.classes AS c
       ON c.id = s.class_id
@@ -265,9 +402,45 @@ BEGIN
     JOIN public.classroom_rules AS r
       ON r.class_id = c.id
     WHERE s.id = v_student_id
-      AND s.active IS TRUE;
+      AND s.active IS TRUE
+    FOR UPDATE OF r;
 
-    RETURN v_rules;
+    IF NOT FOUND THEN
+        RETURN false;
+    END IF;
+
+    IF p_seen_rules_revision > v_rules_revision
+       OR p_seen_reminder_revision > v_reminder_revision
+    THEN
+        RAISE EXCEPTION 'The displayed rules are newer than the saved class rules. Refresh the rules and try again.';
+    END IF;
+
+    INSERT INTO public.student_classroom_rule_acknowledgements (
+        student_id,
+        class_id,
+        acknowledged_rules_revision,
+        acknowledged_reminder_revision,
+        acknowledged_at
+    )
+    VALUES (
+        v_student_id,
+        v_class_id,
+        p_seen_rules_revision,
+        p_seen_reminder_revision,
+        pg_catalog.clock_timestamp()
+    )
+    ON CONFLICT (student_id, class_id) DO UPDATE
+    SET acknowledged_rules_revision = GREATEST(
+            public.student_classroom_rule_acknowledgements.acknowledged_rules_revision,
+            EXCLUDED.acknowledged_rules_revision
+        ),
+        acknowledged_reminder_revision = GREATEST(
+            public.student_classroom_rule_acknowledgements.acknowledged_reminder_revision,
+            EXCLUDED.acknowledged_reminder_revision
+        ),
+        acknowledged_at = EXCLUDED.acknowledged_at;
+
+    RETURN true;
 END;
 $function$;
 
@@ -275,20 +448,34 @@ REVOKE ALL ON FUNCTION public.teacher_get_classroom_rules(uuid)
     FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.teacher_save_classroom_rules(uuid,jsonb)
     FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.teacher_remind_classroom_rules(uuid)
+    FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.get_student_classroom_rules(text)
+    FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.acknowledge_student_classroom_rules(text,bigint,bigint)
     FROM PUBLIC, anon, authenticated, service_role;
 
 GRANT EXECUTE ON FUNCTION public.teacher_get_classroom_rules(uuid)
     TO authenticated;
 GRANT EXECUTE ON FUNCTION public.teacher_save_classroom_rules(uuid,jsonb)
     TO authenticated;
+GRANT EXECUTE ON FUNCTION public.teacher_remind_classroom_rules(uuid)
+    TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_student_classroom_rules(text)
+    TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.acknowledge_student_classroom_rules(text,bigint,bigint)
     TO anon, authenticated;
 
 COMMENT ON TABLE public.classroom_rules IS
-    'One editable eight-rule set per class, visible to that class's teacher and students through scoped RPCs.';
+    'One editable eight-rule set per class with rule and reminder revisions.';
+
+COMMENT ON TABLE public.student_classroom_rule_acknowledgements IS
+    'Private per-student, per-class acknowledgement revisions used only for first-login and teacher reminder presentation; not a disciplinary record or compliance report.';
 
 COMMENT ON FUNCTION public.get_student_classroom_rules(text) IS
-    'Returns only the classroom rules for the current student session class; never accepts a student or class ID from the client.';
+    'Returns the current class rules and whether the current student session must see the first-login or teacher-reminder landing; never accepts a student or class ID.';
+
+COMMENT ON FUNCTION public.acknowledge_student_classroom_rules(text,bigint,bigint) IS
+    'Records only the displayed rule and reminder revisions for the student identified by the verified session token.';
 
 COMMIT;
