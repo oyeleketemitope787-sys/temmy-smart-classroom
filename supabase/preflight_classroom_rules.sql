@@ -23,7 +23,7 @@ SELECT jsonb_build_object(
   'required_class_columns', (
     SELECT jsonb_agg(a.attname ORDER BY a.attnum)
     FROM pg_attribute a
-    WHERE a.attrelid='public.classes'::regclass
+    WHERE a.attrelid=to_regclass('public.classes')
       AND a.attnum>0
       AND NOT a.attisdropped
       AND a.attname IN ('id','teacher_id','active')
