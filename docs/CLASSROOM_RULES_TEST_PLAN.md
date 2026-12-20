@@ -4,10 +4,10 @@
 
 - Use only the approved eight general classroom rules from the user-supplied “Our Classroom Rules” card.
 - Display the same rules in the Teacher Portal and Student Portal.
-- Teacher has an Edit Rules button and can edit the title and description of each rule for the selected class.
+- Teacher has an Edit Rules button and can edit the title and description of each rule for the selected class. The teacher can also issue a class-specific reminder from the landing page or Classroom Rules workspace.
 - Keep the eight rule IDs, order and emoji identifiers fixed. Teacher edits wording only.
 - Keep the heading “Our Classroom Rules”, supporting line “Respect • Learn • Support • Succeed”, footer “Good Choices, Bright Futures!” and platform motto “There's no smart classroom without smart rules.”
-- Do not implement separate Mathematics rules, teacher-facing acknowledgement reports, points penalties, disciplinary automation, rule deletion/reordering, push/email/SMS delivery, or a multi-step approval workflow. Only minimal per-student acknowledgement state required for first-login/reminder display is in scope.
+- Do not implement separate Mathematics rules, teacher-facing acknowledgement reports, points penalties, disciplinary automation, rule deletion/reordering, push/email/SMS delivery, real-time interruption of already-open student sessions, or a multi-step approval workflow. Only minimal per-student acknowledgement state required for first-login/reminder display is in scope.
 
 ## Approved display and reminder behaviour
 
@@ -42,7 +42,9 @@
 - Student read and acknowledgement RPCs derive the student identity from the current verified student portal session token; they accept no student ID or class ID from the browser.
 - A student can retrieve only the rules for their own active class.
 - The classroom_rules.class_id references classes.id ON DELETE CASCADE, so rules and their per-student acknowledgement state are removed when the class is permanently deleted.
-- The rules table has RLS enabled, no browser policies and no direct anon/authenticated/service_role table privileges. Operations use narrow SECURITY DEFINER RPCs.
+- Both rules and acknowledgement tables have RLS enabled, no browser policies and no direct anon/authenticated/service_role table privileges. Operations use narrow SECURITY DEFINER RPCs.
+- The acknowledgement table stores only student/class keys, last acknowledged rules/reminder revisions and timestamp. No browser role can read it directly; the student RPC derives identity from the verified portal session.
+- Teacher reminder RPC returns only the reminder revision and active class student count, not individual acknowledgement details.
 - Existing classes are seeded once without overwriting any existing rules. New classes receive the approved default rules through an additive class-insert trigger.
 - Class reminder state is shared by the teacher's class; each student's acknowledgement is private.
 
@@ -51,17 +53,19 @@
 1. Confirm the project is temmy-smart-classroom-test / askhdgmjqezvwavfhqzj.
 2. Run supabase/preflight_classroom_rules.sql and review dependencies and name collisions.
 3. Apply only supabase/review-drafts/20261220000500_classroom_rules.sql in TEST.
-4. Run supabase/postflight_classroom_rules.sql. Confirm table owner postgres, RLS enabled, no direct table access, all class rows have eight rules, trigger and three RPCs have expected owners/search paths/ACLs.
-5. Verify the teacher login landing page appears after successful login; Skip for now enters the dashboard without sending a reminder.
-6. Verify Remind Students selects a class, increments its reminder revision and leaves other classes unchanged.
+4. Run supabase/postflight_classroom_rules.sql. Confirm both tables are postgres-owned with RLS enabled, no direct browser access, class rules have eight items and positive revisions, acknowledgement rows contain only revision state, trigger and all five portal RPCs have expected owners/search paths/ACLs.
+5. Verify the full-page teacher rules landing appears after each successful teacher login. Skip for now enters the normal workspace and does not create a reminder. Sign out and sign in again to confirm the landing appears again.
+6. Verify Remind Students selects a class, increments only that class's reminder revision, and confirms the reminder will appear on each student's next Student Portal entry.
 7. Open Teacher Portal → Classroom Rules. Verify the active class selector, eight defaults and Edit Rules modal.
 8. Edit a title/description for QA class A, save, refresh and verify persistence; confirm the revision increments but no student prompt is forced until the teacher reminds.
 9. Open another class and verify the first class's changes and reminder revision do not appear there.
-10. First Student Portal login for a student in class A must show the full-page rules before the dashboard; I Understand — Continue acknowledges that revision.
-11. Subsequent login without a new reminder must go directly to the dashboard. A teacher reminder must show the rules again on the student's next portal entry. Students in class B must receive only class B rules/reminders.
+10. First Student Portal login for a student in class A must show the full-page rules before the dashboard; I Understand — Continue records the displayed rules/reminder revisions for that student and class.
+11. Subsequent login without a new reminder must go directly to the dashboard. A teacher reminder sent while the student is signed in must not interrupt the current session; it must show on the next login. A reminder for class A must not affect class B.
 12. Attempt invalid changes (missing rule, reordered ID, blank/oversized title or description); server must reject them without changing saved rules.
 13. Verify logged-out teacher cannot edit. Verify a student session cannot retrieve another class's rules by changing client input; no such input is accepted by the student RPC.
-14. Confirm the existing avatar, leadership, points, activities, messages and marketplace areas continue working.
+14. Verify View Classroom Rules remains available on the student dashboard even after acknowledgement. Confirm the student can view the current wording without acknowledging again.
+15. Confirm edits increment rules_revision but do not force a prompt until the teacher sends a reminder; a reminder increments reminder_revision.
+16. Confirm the existing avatar, leadership, points, activities, messages and marketplace areas continue working.
 
 ## Not yet done
 
