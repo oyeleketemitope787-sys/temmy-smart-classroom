@@ -282,7 +282,7 @@ GRANT EXECUTE ON FUNCTION public.get_student_classroom_rules(text)
     TO anon, authenticated;
 
 COMMENT ON TABLE public.classroom_rules IS
-    'One editable eight-rule set per class, visible to that classs teacher and students through scoped RPCs.';
+    'One editable eight-rule set per class, visible to that class's teacher and students through scoped RPCs.';
 
 COMMENT ON FUNCTION public.get_student_classroom_rules(text) IS
     'Returns only the classroom rules for the current student session class; never accepts a student or class ID from the client.';
