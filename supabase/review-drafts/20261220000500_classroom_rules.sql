@@ -180,9 +180,11 @@ BEGIN
         RAISE EXCEPTION 'The selected active class does not belong to this teacher.';
     END IF;
 
-    IF jsonb_typeof(p_rules) IS DISTINCT FROM 'array'
-       OR jsonb_array_length(p_rules) <> 8
-    THEN
+    IF jsonb_typeof(p_rules) IS DISTINCT FROM 'array' THEN
+        RAISE EXCEPTION 'The classroom rules payload must be an array.';
+    END IF;
+
+    IF jsonb_array_length(p_rules) <> 8 THEN
         RAISE EXCEPTION 'Exactly eight classroom rules are required.';
     END IF;
 
