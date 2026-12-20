@@ -43,7 +43,7 @@
 - A student can retrieve only the rules for their own active class.
 - The classroom_rules.class_id references classes.id ON DELETE CASCADE, so rules and their per-student acknowledgement state are removed when the class is permanently deleted.
 - Both rules and acknowledgement tables have RLS enabled, no browser policies and no direct anon/authenticated/service_role table privileges. Operations use narrow SECURITY DEFINER RPCs.
-- The acknowledgement table stores only student/class keys, last acknowledged rules/reminder revisions and timestamp. No browser role can read it directly; the student RPC derives identity from the verified portal session.
+- The acknowledgement table stores only student/class keys, last acknowledged rules/reminder revisions and timestamp, with a class-leading index to support cascade deletion. No browser role can read it directly; the student RPC derives identity from the verified portal session.
 - Teacher reminder RPC returns only the reminder revision and active class student count, not individual acknowledgement details.
 - Existing classes are seeded once without overwriting any existing rules. New classes receive the approved default rules through an additive class-insert trigger.
 - Class reminder state is shared by the teacher's class; each student's acknowledgement is private.
@@ -54,8 +54,8 @@
 2. Run supabase/preflight_classroom_rules.sql and review dependencies and name collisions.
 3. Apply only supabase/review-drafts/20261220000500_classroom_rules.sql in TEST.
 4. Run supabase/postflight_classroom_rules.sql. Confirm both tables are postgres-owned with RLS enabled, no direct browser access, class rules have eight items and positive revisions, acknowledgement rows contain only revision state, trigger and all five portal RPCs have expected owners/search paths/ACLs.
-5. Verify the full-page teacher rules landing appears after each successful teacher login. Skip for now enters the normal workspace and does not create a reminder. Sign out and sign in again to confirm the landing appears again.
-6. Verify Remind Students selects a class, increments only that class's reminder revision, and confirms the reminder will appear on each student's next Student Portal entry.
+5. Verify the full-page teacher rules landing appears after each successful teacher login. Skip for now enters the normal workspace and does not create a reminder. Refreshing the page after Skip must not reopen it in the same tab; signing out and signing in again must show it again.
+6. Verify Remind Students selects a class, increments only that class's reminder revision, confirms delivery on each student's next Student Portal entry, and prevents accidental duplicate reminders during one in-flight request.
 7. Open Teacher Portal → Classroom Rules. Verify the active class selector, eight defaults and Edit Rules modal.
 8. Edit a title/description for QA class A, save, refresh and verify persistence; confirm the revision increments but no student prompt is forced until the teacher reminds.
 9. Open another class and verify the first class's changes and reminder revision do not appear there.
