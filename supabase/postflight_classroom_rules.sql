@@ -78,6 +78,15 @@ SELECT jsonb_build_object(
     )
     FROM public.student_classroom_rule_acknowledgements
   ),
+  'indexes', (
+    SELECT jsonb_agg(jsonb_build_object(
+      'name',indexname,
+      'definition',indexdef
+    ) ORDER BY indexname)
+    FROM pg_indexes
+    WHERE schemaname='public'
+      AND tablename='student_classroom_rule_acknowledgements'
+  ),
   'class_seed_trigger', (
     SELECT jsonb_build_object(
       'definition',pg_get_triggerdef(t.oid,true),
