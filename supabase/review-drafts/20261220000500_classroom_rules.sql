@@ -415,7 +415,7 @@ BEGIN
         RAISE EXCEPTION 'The displayed rules are newer than the saved class rules. Refresh the rules and try again.';
     END IF;
 
-    INSERT INTO public.student_classroom_rule_acknowledgements (
+    INSERT INTO public.student_classroom_rule_acknowledgements AS existing_ack (
         student_id,
         class_id,
         acknowledged_rules_revision,
@@ -431,11 +431,11 @@ BEGIN
     )
     ON CONFLICT (student_id, class_id) DO UPDATE
     SET acknowledged_rules_revision = GREATEST(
-            public.student_classroom_rule_acknowledgements.acknowledged_rules_revision,
+            existing_ack.acknowledged_rules_revision,
             EXCLUDED.acknowledged_rules_revision
         ),
         acknowledged_reminder_revision = GREATEST(
-            public.student_classroom_rule_acknowledgements.acknowledged_reminder_revision,
+            existing_ack.acknowledged_reminder_revision,
             EXCLUDED.acknowledged_reminder_revision
         ),
         acknowledged_at = EXCLUDED.acknowledged_at;
